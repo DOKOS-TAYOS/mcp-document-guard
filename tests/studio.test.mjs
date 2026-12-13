@@ -81,11 +81,14 @@ test("Studio validates and exports policies without native access", async (t) =>
         `${origin}/api/validate`,
         {
           method: "POST",
-          headers: {
+          headers: Object.entries({
+            Host: new URL(origin).host,
             Origin: origin,
             "Content-Type": "text/plain;charset=UTF-8",
             ...headers,
-          },
+          }).flatMap(([name, values]) =>
+            [values].flat().flatMap((value) => [name, value]),
+          ),
         },
         (res) => {
           res.resume();
