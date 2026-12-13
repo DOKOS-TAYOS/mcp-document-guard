@@ -28,6 +28,7 @@ interface Dependencies {
 const endpoint = "/mcp";
 const discovery = "/.well-known/oauth-protected-resource/mcp";
 const MAX_ACTIVE = 8;
+const MAX_ACTIVE_PER_USER = 4;
 const MAX_BODY_BYTES = 16 * 1024;
 const deadlineMs = 20_000;
 
@@ -91,6 +92,7 @@ export function createMcpHttpServer(
       "Google policy cannot be served by the Microsoft endpoint.",
     );
   let active = 0;
+  const activeByUser = new Map<string, number>();
 
   async function handle(
     request: IncomingMessage,
@@ -123,10 +125,13 @@ export function createMcpHttpServer(
       response.setHeader("Allow", "POST");
       return reply(response, 405, { error: "Method unavailable." });
     }
-    if (active >= MAX_ACTIVE)
+    if (active >= MAX_ACTIVE) {
+      response.setHeader("Retry-After", "1");
       return reply(response, 503, { error: "Service busy." });
+    }
 
     active++;
+    let admittedUser: string | undefined;
     const disconnected = new AbortController();
     response.once("close", (): void => disconnected.abort());
     const signal = AbortSignal.any([
@@ -156,6 +161,15 @@ export function createMcpHttpServer(
           error: "Valid delegated credentials required.",
         });
       }
+      // Count only verified identities and release the slot on every exit path.
+      const user = session.identity.user_id;
+      const userActive = activeByUser.get(user) ?? 0;
+      if (userActive >= MAX_ACTIVE_PER_USER) {
+        response.setHeader("Retry-After", "1");
+        return reply(response, 429, { error: "User request limit reached." });
+      }
+      activeByUser.set(user, userActive + 1);
+      admittedUser = user;
       if (
         request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !==
           "application/json" ||
@@ -188,6 +202,11 @@ export function createMcpHttpServer(
         await mcp.close();
       }
     } finally {
+      if (admittedUser !== undefined) {
+        const remaining = (activeByUser.get(admittedUser) ?? 1) - 1;
+        if (remaining === 0) activeByUser.delete(admittedUser);
+        else activeByUser.set(admittedUser, remaining);
+      }
       active--;
     }
   }
