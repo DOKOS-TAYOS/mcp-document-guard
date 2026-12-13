@@ -267,22 +267,33 @@ test("global request limit applies before authentication and recovers", {
   });
   await once(server, "listening");
   const url = `http://127.0.0.1:${server.address().port}/mcp`;
-  async function send() {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        Host: "mcp.example.test",
-        Authorization: "Bearer mock-token",
-        "Content-Type": "application/json",
-      },
-      body: "{}",
+  function send() {
+    return new Promise((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: "POST",
+          agent: false,
+          headers: {
+            Host: "mcp.example.test",
+            Authorization: "Bearer mock-token",
+            "Content-Type": "application/json",
+          },
+        },
+        (response) => {
+          response.resume();
+          response.on("end", () =>
+            resolve({
+              status: response.statusCode,
+              retryAfter: response.headers["retry-after"],
+              requestId: response.headers["x-request-id"],
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end("{}");
     });
-    await response.text();
-    return {
-      status: response.status,
-      retryAfter: response.headers.get("retry-after"),
-      requestId: response.headers.get("x-request-id"),
-    };
   }
   const pending = Promise.all(Array.from({ length: 8 }, () => send()));
   // Observe failures even if an earlier assertion aborts this test.
