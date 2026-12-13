@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 1'
 
 permissions:
   contents: read
@@ -103,3 +106,33 @@ jobs:
           languages: javascript-typescript
           build-mode: none
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          output: ${{ runner.temp }}/codeql-results
+      - name: Reject high and critical CodeQL findings
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from collections import Counter
+          from pathlib import Path
+
+          reports = sorted((Path(os.environ["RUNNER_TEMP"]) / "codeql-results").glob("*.sarif"))
+          if not reports:
+              raise SystemExit("CodeQL produced no SARIF reports.")
+          findings = Counter()
+          blocked = Counter()
+          for report in reports:
+              for run in json.loads(report.read_text(encoding="utf-8"))["runs"]:
+                  rules = {rule["id"]: rule for rule in run["tool"]["driver"]["rules"]}
+                  for result in run["results"]:
+                      rule_id = result["ruleId"]
+                      findings[rule_id] += 1
+                      severity = float(rules[rule_id].get("properties", {}).get("security-severity", 0))
+                      if severity >= 7:
+                          blocked[rule_id] += 1
+          print("CodeQL findings:", sum(findings.values()), dict(findings))
+          print("High/critical findings:", sum(blocked.values()), dict(blocked))
+          if blocked:
+              raise SystemExit("Resolve high/critical CodeQL findings before integration.")
+          PY
