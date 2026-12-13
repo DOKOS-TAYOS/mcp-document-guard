@@ -515,6 +515,12 @@ test("HTTP discovery, bearer challenges, Host/Origin checks and request limits w
   const { base, calls } = await fixture(context);
   const challenge = await fetch(base, { method: "POST" });
   assert.equal(challenge.status, 401);
+  assert.equal(challenge.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(challenge.headers.get("x-content-type-options"), "nosniff");
+  assert.match(
+    challenge.headers.get("content-security-policy"),
+    /frame-ancestors 'none'/,
+  );
   const metadataUrl = new URL(
     "/.well-known/oauth-protected-resource/mcp",
     base,
@@ -534,6 +540,13 @@ test("HTTP discovery, bearer challenges, Host/Origin checks and request limits w
   assert.equal(
     await rawPost(base, { Authorization: ["Bearer first", "Bearer second"] }),
     401,
+  );
+  assert.equal(
+    await rawPost(base, {
+      Authorization: "Bearer first",
+      "Content-Type": ["application/json", "text/plain"],
+    }),
+    415,
   );
   assert.equal((await fetch(base)).status, 405);
   const headers = {

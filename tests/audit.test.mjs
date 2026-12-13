@@ -42,7 +42,7 @@ test("request audit filters status codes and records no request data", () => {
     const lines = [];
     const audit = createRequestAudit(mode, (line) => lines.push(line));
     for (const status of [200, 401, 403, 429, 503, null]) {
-      audit(requestId, status);
+      audit(requestId, status, status === 401 ? "rejected" : "accepted");
     }
     const events = lines.map((line) => JSON.parse(line));
     assert.deepEqual(
@@ -55,9 +55,14 @@ test("request audit filters status codes and records no request data", () => {
         "time",
         "request_id",
         "status",
+        "authentication",
       ]);
       assert.equal(event.event, "sharepoint_http");
       assert.equal(event.request_id, requestId);
+      assert.equal(
+        event.authentication,
+        event.status === 401 ? "rejected" : "accepted",
+      );
       assert.equal(new Date(event.time).toISOString(), event.time);
     }
   }

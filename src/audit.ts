@@ -12,7 +12,16 @@ export type Tool =
 
 export type Outcome = "success" | "partial" | "rejected";
 export type Audit = (tool: Tool, outcome: Outcome, requestId?: string) => void;
-export type RequestAudit = (requestId: string, status: number | null) => void;
+export type AuthenticationOutcome =
+  | "not_attempted"
+  | "incomplete"
+  | "accepted"
+  | "rejected";
+export type RequestAudit = (
+  requestId: string,
+  status: number | null,
+  authentication: AuthenticationOutcome,
+) => void;
 
 export function createAudit(
   mode: string,
@@ -41,7 +50,7 @@ export function createRequestAudit(
 ): RequestAudit {
   if (mode !== "off" && mode !== "all" && mode !== "problems")
     throw new Error("Invalid AUDIT_MODE.");
-  return (requestId, status): void => {
+  return (requestId, status, authentication): void => {
     if (
       mode === "off" ||
       (mode === "problems" && status !== null && status < 400)
@@ -53,6 +62,7 @@ export function createRequestAudit(
         time: new Date().toISOString(),
         request_id: requestId,
         status,
+        authentication,
       }),
     );
   };
