@@ -10,6 +10,7 @@ import {
 } from "./policy.js";
 import {
   type DocumentReader,
+  ProviderError,
   ProviderLimitError as GraphLimitError,
 } from "./provider.js";
 import { pluginDescriptor } from "./plugins.js";
@@ -55,6 +56,14 @@ export function createDocumentTools(
     openWorldHint: false,
   };
 
+  function recordOutcome(tool: Tool, outcome: Outcome): void {
+    try {
+      audit(tool, outcome);
+    } catch {
+      // Logging must not change authorization or disclose sink errors.
+    }
+  }
+
   async function run(
     tool: Tool,
     operation: (reader: DocumentService) => Promise<
@@ -65,11 +74,13 @@ export function createDocumentTools(
     >,
   ): Promise<CallToolResult> {
     let outcome: Outcome = "rejected";
-    if (active >= 8)
+    if (active >= 8) {
+      recordOutcome(tool, "limited");
       return {
         isError: true,
         content: [{ type: "text", text: "Service busy." }],
       };
+    }
     active++;
     const deadline = AbortSignal.timeout(20_000);
     const signal = parentSignal
@@ -77,7 +88,7 @@ export function createDocumentTools(
       : deadline;
     try {
       if (!assignedRoles(policy, identity)?.length)
-        throw new Error("Unassigned user.");
+        throw new ProviderError(true);
       signal.throwIfAborted();
       const adapter = await reader(signal);
       signal.throwIfAborted();
@@ -96,6 +107,9 @@ export function createDocumentTools(
           : {}),
       };
     } catch (error) {
+      if (error instanceof GraphLimitError) outcome = "limited";
+      else if (!(error instanceof ProviderError && error.unavailable))
+        outcome = "error";
       return {
         isError: true,
         content: [
@@ -110,11 +124,7 @@ export function createDocumentTools(
       };
     } finally {
       active--;
-      try {
-        audit(tool, outcome);
-      } catch {
-        // A logging failure must not change authorization or disclose sink errors.
-      }
+      recordOutcome(tool, outcome);
     }
   }
 

@@ -479,6 +479,20 @@ for (const [label, content] of Object.entries({
   });
 }
 
+test("provider failures are audited without exposing upstream details", async (context) => {
+  const { connect, audits } = await fixture(context, {
+    content: () => {
+      throw new TypeError("private upstream failure details");
+    },
+  });
+  const client = await connect();
+  assert.deepEqual(
+    await client.callTool({ name: "read_file", arguments: allowed }),
+    denied,
+  );
+  assert.deepEqual(audits, [{ tool: "read_file", outcome: "error" }]);
+});
+
 for (const next of [
   "https://example.invalid/anything",
   `${graph}/v1.0/drives/${secondDrive}/items/root/children`,

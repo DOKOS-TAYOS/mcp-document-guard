@@ -4,8 +4,8 @@ import { createAudit, createRequestAudit } from "../dist/audit.js";
 
 test("audit modes emit only timestamp, tool and outcome as one JSON line per event", () => {
   for (const [mode, expected] of [
-    ["all", ["success", "partial", "rejected"]],
-    ["problems", ["partial", "rejected"]],
+    ["all", ["success", "partial", "rejected", "limited", "error"]],
+    ["problems", ["partial", "rejected", "limited", "error"]],
     ["off", []],
   ]) {
     const lines = [];
@@ -13,6 +13,8 @@ test("audit modes emit only timestamp, tool and outcome as one JSON line per eve
     audit("fetch", "success");
     audit("search", "partial");
     audit("list_resource_roots", "rejected");
+    audit("search_files", "limited");
+    audit("read_file", "error");
     const events = lines.map((line) => JSON.parse(line));
     assert.deepEqual(
       events.map(({ outcome }) => outcome),
