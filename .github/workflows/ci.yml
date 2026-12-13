@@ -94,6 +94,9 @@ jobs:
   codeql:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The severity gate must evaluate the whole repository, not only PR changes.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
     permissions:
       contents: read
       security-events: write
@@ -124,6 +127,8 @@ jobs:
           blocked = Counter()
           for report in reports:
               for run in json.loads(report.read_text(encoding="utf-8"))["runs"]:
+                  if run.get("properties", {}).get("incrementalMode"):
+                      raise SystemExit("CodeQL severity gate requires a full analysis.")
                   tool = run["tool"]
                   components = [tool["driver"], *tool.get("extensions", [])]
                   rules = {
