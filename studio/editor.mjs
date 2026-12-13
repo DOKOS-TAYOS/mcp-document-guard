@@ -158,14 +158,6 @@ export function addEntry(mapping, key, value) {
 export function createEditor(root, catalog, onChange) {
   let policy;
   let section = "Identity";
-  const sections = [
-    "Identity",
-    "Resources",
-    "Roles",
-    "Assignments",
-    "Restrictions",
-    "Plugins",
-  ];
   const changed = () => onChange(policy);
 
   function redraw() {
@@ -528,21 +520,21 @@ export function createEditor(root, catalog, onChange) {
     }
   }
 
-  const views = {
-    Identity: identity,
-    Resources: resources,
-    Roles: roles,
-    Assignments: assignments,
-    Restrictions: restrictions,
-    Plugins: plugins,
-  };
+  const views = new Map([
+    ["Identity", identity],
+    ["Resources", resources],
+    ["Roles", roles],
+    ["Assignments", assignments],
+    ["Restrictions", restrictions],
+    ["Plugins", plugins],
+  ]);
   function render() {
     root.replaceChildren();
     const nav = element("div");
     nav.className = "section-nav";
     nav.setAttribute("role", "group");
     nav.setAttribute("aria-label", "Configuration section");
-    for (const [index, name] of sections.entries()) {
+    for (const [index, name] of [...views.keys()].entries()) {
       const item = button(name, () => {
         section = name;
         render();
@@ -559,7 +551,9 @@ export function createEditor(root, catalog, onChange) {
     root.append(nav);
     const panel = group(root, section);
     panel.className = "section-panel";
-    views[section](panel);
+    const view = views.get(section);
+    if (!view) throw new Error("Unknown configuration section.");
+    view(panel);
   }
 
   return {
