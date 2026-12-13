@@ -48,14 +48,14 @@ The configurable [tool-level audit](CONFIGURATION.md#audit-logging) records an e
 
 This is a technical baseline informed by [ISO/IEC 27001:2022](https://www.iso.org/standard/27001), [OWASP ASVS 5.0](https://owasp.org/projects/asvs/), [OWASP MCP Top 10](https://owasp.org/projects/mcp-top-10/) and [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final). It is not a certification, a complete statement of applicability, or an independent assessment.
 
-| Control area | Repository evidence | Operator responsibility |
-| --- | --- | --- |
-| Identity and access | `src/auth.ts`, policy engine, provider adapters and denial tests | Review assignments and native grants; test revocation with real synthetic accounts. |
-| Data protection | Read-only routes, bounded content, restricted redirects and minimal logs | Classify documents, approve AI destinations and retention, enforce TLS and network access. |
-| Availability | Global and per-user concurrency limits, request budgets, deadlines | Enforce proxy quotas and timeouts; set container CPU, memory and process limits; test load and recovery. |
-| Secure development | Locked dependencies, pinned CI actions, Dependabot, npm audit and runtime image vulnerability gate | Review proposed updates and current CI results; monitor new advisories; document any remediation or risk decision. |
-| Logging and incidents | Tool outcome audit and private reporting procedure | Collect restricted, time-synchronized proxy and service logs; alert on repeated denial and saturation; define retention, contacts and incident response. |
-| Change and recovery | Validated policy, immutable runtime configuration and automated checks | Review policy diffs, protect configuration and credentials, test rollback, require approved changes and maintain evidence. |
+| Control area          | Repository evidence                                                                                | Operator responsibility                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity and access   | `src/auth.ts`, policy engine, provider adapters and denial tests                                   | Review assignments and native grants; test revocation with real synthetic accounts.                                                                      |
+| Data protection       | Read-only routes, bounded content, restricted redirects and minimal logs                           | Classify documents, approve AI destinations and retention, enforce TLS and network access.                                                               |
+| Availability          | Global and per-user concurrency limits, request budgets, deadlines                                 | Enforce proxy quotas and timeouts; set container CPU, memory and process limits; test load and recovery.                                                 |
+| Secure development    | Locked dependencies, pinned CI actions, Dependabot, npm audit and runtime image vulnerability gate | Review proposed updates and current CI results; monitor new advisories; document any remediation or risk decision.                                       |
+| Logging and incidents | Tool outcome audit and private reporting procedure                                                 | Collect restricted, time-synchronized proxy and service logs; alert on repeated denial and saturation; define retention, contacts and incident response. |
+| Change and recovery   | Validated policy, immutable runtime configuration and automated checks                             | Review policy diffs, protect configuration and credentials, test rollback, require approved changes and maintain evidence.                               |
 
 Before permitting real documents:
 
