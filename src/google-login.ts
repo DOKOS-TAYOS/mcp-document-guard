@@ -46,10 +46,16 @@ async function authorizeInBrowser(
       response.setHeader("Content-Type", "text/plain; charset=utf-8");
       response.setHeader("Cache-Control", "no-store");
       response.setHeader("Referrer-Policy", "no-referrer");
+      response.setHeader("X-Content-Type-Options", "nosniff");
+      response.setHeader(
+        "Content-Security-Policy",
+        "default-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      );
       response.setHeader("Connection", "close");
       if (
         !redirectUri ||
         request.method !== "GET" ||
+        request.headersDistinct.host?.length !== 1 ||
         request.headers.host !== new URL(redirectUri).host ||
         !request.url?.startsWith("/?")
       ) {
