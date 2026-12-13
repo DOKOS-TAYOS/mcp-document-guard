@@ -1,5 +1,5 @@
 FROM node:24.17.0-bookworm-slim@sha256:862263c612aa437e3037674b85419622a9d93bff80aa1eee5398dfe686375532 AS base
-# Refresh affected Debian packages in both build and runtime stages.
+# Refresh affected Debian packages in the build stage.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         apt libapt-pkg6.0 perl-base libpam-modules libpam-modules-bin \
@@ -22,15 +22,16 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
+RUN npm ci --omit=dev
 
-FROM base AS runtime
+# The runtime needs Node and production dependencies, not build tools or a shell.
+FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
+WORKDIR /app
 ENV NODE_ENV=production BIND_HOST=0.0.0.0 PORT=3000
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-    && test ! -e /usr/local/lib/node_modules/npm
+COPY --from=build /app/package.json /app/package-lock.json ./
+COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY LICENSE THIRD_PARTY_LICENSES.md ./
-USER node
+USER 65532:65532
 EXPOSE 3000
-CMD ["node", "dist/main.js"]
+CMD ["dist/main.js"]
