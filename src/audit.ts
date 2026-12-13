@@ -26,6 +26,7 @@ export type RequestAudit = (
 export function createAudit(
   mode: string,
   write: (line: string) => void,
+  event: "sharepoint_tool" | "google_drive_tool" = "sharepoint_tool",
 ): Audit {
   if (mode !== "off" && mode !== "all" && mode !== "problems")
     throw new Error("Invalid AUDIT_MODE.");
@@ -34,7 +35,7 @@ export function createAudit(
       return;
     write(
       JSON.stringify({
-        event: "sharepoint_tool",
+        event,
         time: new Date().toISOString(),
         tool,
         outcome,

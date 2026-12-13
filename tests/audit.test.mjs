@@ -32,6 +32,21 @@ test("audit modes emit only timestamp, tool and outcome as one JSON line per eve
   assert.throws(() => createAudit("verbose", () => {}), /Invalid AUDIT_MODE/);
 });
 
+test("Google tool audit identifies its provider without additional data", () => {
+  const lines = [];
+  const audit = createAudit("problems", (line) => {
+    lines.push(line);
+  }, "google_drive_tool");
+  audit("read_file", "success");
+  audit("read_file", "rejected");
+  assert.equal(lines.length, 1);
+  const event = JSON.parse(lines[0]);
+  assert.deepEqual(Object.keys(event), ["event", "time", "tool", "outcome"]);
+  assert.equal(event.event, "google_drive_tool");
+  assert.equal(event.tool, "read_file");
+  assert.equal(event.outcome, "rejected");
+});
+
 test("request audit filters status codes and records no request data", () => {
   const requestId = "11111111-1111-4111-8111-111111111111";
   for (const [mode, expected] of [

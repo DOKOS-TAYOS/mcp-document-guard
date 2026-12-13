@@ -45,6 +45,21 @@ Review against the [OWASP MCP Top 10](https://owasp.org/projects/mcp-top-10/). T
 | 9    | Unapproved deployments    | Self-hosted deployment must be inventoried and approved by the operator.                                  |
 | 10   | Context leakage           | Per-request authorization and bounded reads; client memory, onward sharing and retention remain external. |
 
+## Local verification record
+
+On 2026-12-13, a separate local verification reported 232 passing tests and zero npm audit findings across 120 audited packages. The exact local revision was not recorded in the supplied report; the result corroborates, but does not replace, revision-specific CI. No real documents, credentials or cloud resources were used. The following limits apply:
+
+| Area | Result and boundary |
+| --- | --- |
+| Authentication and identity | Synthetic pass; live Entra and Google OAuth not tested. |
+| Access isolation and read-only policy | Synthetic pass; both example policies passed local validation. |
+| Revocation | Simulated denial passed; actual propagation and revocation latency not tested. |
+| Logging | Synthetic checks passed; deployed log collection and retention not tested. |
+| TLS, proxy and secrets | Not tested: no authorized deployment or test credentials available. |
+| Remote Google OAuth | Not implemented; outside the single-account local stdio pilot scope. A remote multi-user Google deployment must not be enabled without a separate design and verification. |
+
+Do not promote simulated results to live-provider evidence. The absence of remote Google OAuth is a scope limitation, not a failed security test of the supported local mode. If remote Google support becomes a requirement, treat it as a new security-sensitive feature.
+
 ## Completion criteria
 
 Use the official ASVS release checklist, record applicability and evidence for each remaining requirement, and repeat the provider-specific live checklists in [CONFIGURATION.md](CONFIGURATION.md) and [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md). Validate the final reverse proxy, TLS/HSTS, logging, secret storage, limits and recovery using synthetic data. Retain the tested commit, test output and deployment configuration without credentials or document contents. Resolve failures and obtain independent review before making a Level 2 conformance claim.
