@@ -68,6 +68,17 @@ Before permitting real documents:
 
 Residual risks include non-atomic upstream permission/content observations, provider revocation delay, compromised trusted extensions or clients, audit sink failure, and denial of service before authentication. The operator must assess these risks, assign owners and decide whether the deployment is acceptable. Mocked tests do not establish live provider behavior or organizational compliance.
 
+## Incident response and evidence
+
+Use the following checklist when repeated authentication failures, request saturation, unexpected tool denials, a secret leak or a vulnerability alert suggests an incident:
+
+1. Record the UTC time, deployed commit and image digest, relevant request IDs, and affected component. Preserve restricted logs without copying credentials or document contents into tickets.
+2. Contain the incident: isolate the listener if necessary, revoke affected provider grants or client consent, and rotate exposed credentials. Do not expand permissions to restore service.
+3. Investigate using the correlated HTTP and tool events, provider-side audit records and current security findings. A request ID identifies one request, not a user. Escalate suspected data exposure through the organization's incident and privacy procedures.
+4. Restore a reviewed policy and known-good image, repeat denial and acceptance tests, and record the corrective action and residual risk before reopening access.
+
+For each production deployment retain the commit, image digest, CI results, CycloneDX runtime SBOM, and the disposition of CodeQL, dependency and secret-scan findings in the organization's protected evidence store. CI SBOM artifacts expire after three days. Secret scanning covers the checked-out source, not historical commits; review repository history separately after suspected exposure. A successful CodeQL job confirms analysis execution, not that every finding is resolved.
+
 ## Reporting
 
 See the repository's [security policy](../SECURITY.md).
