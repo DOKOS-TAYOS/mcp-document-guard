@@ -68,7 +68,7 @@ jobs:
             -H 'Host: mcp.example.test' http://127.0.0.1:3000/.well-known/oauth-protected-resource/mcp
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST \
             -H 'Host: mcp.example.test' http://127.0.0.1:3000/mcp)" = 401
-      - name: Reject high and critical vulnerabilities in the runtime image
+      - name: Scan source secrets and runtime vulnerabilities
         shell: bash
         run: |
           curl --fail --silent --show-error --location --retry 3 \
@@ -76,4 +76,14 @@ jobs:
             -o "$RUNNER_TEMP/trivy.tar.gz"
           echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" fs --scanners secret --no-progress --exit-code 1 --skip-dirs .git .
           "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --no-progress --exit-code 1 --severity HIGH,CRITICAL mcp-document-guard:ci
+      - name: Generate runtime SBOM
+        run: |
+          "$RUNNER_TEMP/trivy" image --image-src docker --format cyclonedx --output "$RUNNER_TEMP/runtime-sbom.json" mcp-document-guard:ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: runtime-sbom
+          path: ${{ runner.temp }}/runtime-sbom.json
+          if-no-files-found: error
+          retention-days: 3
