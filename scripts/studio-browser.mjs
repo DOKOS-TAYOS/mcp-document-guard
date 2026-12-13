@@ -45,14 +45,8 @@ test("browser responses resolve only matching pending callbacks once", () => {
     [1, (response) => received.push(response)],
     [2, "not a callback"],
   ]);
-  for (const data of [
-    "{",
-    "null",
-    "{}",
-    '{"id":"1"}',
-    '{"id":2}',
-    '{"id":99}',
-  ]) {
+  const invalid = ["{", "null", "{}", '{"id":"1"}', '{"id":2}', '{"id":99}'];
+  for (const data of invalid) {
     dispatchBrowserResponse(pending, data);
   }
   assert.deepEqual(received, []);
