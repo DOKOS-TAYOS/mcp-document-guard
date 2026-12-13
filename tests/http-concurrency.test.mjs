@@ -129,3 +129,98 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
   assert.equal(events.filter((e) => e.status === 401).length, 1);
   assert.equal(new Set(events.map((e) => e.requestId)).size, events.length);
 });
+
+test("denied MCP calls correlate audit events without contacting Graph", async (t) => {
+  const policy = loadPolicy("config/policy.example.yaml");
+  const toolEvents = [];
+  const httpEvents = [];
+  let exchanges = 0;
+  const server = createMcpHttpServer(
+    {
+      policy,
+      publicUrl: new URL("https://mcp.example.test/mcp"),
+      audience: "33333333-3333-3333-3333-333333333333",
+      downloadHosts: new Set(),
+    },
+    {
+      authenticate: async (assertion) => ({
+        assertion,
+        identity: {
+          tenant_id: policy.tenant_id,
+          user_id: "99999999-9999-9999-9999-999999999999",
+          group_ids: null,
+        },
+      }),
+      exchange: async () => {
+        exchanges++;
+        throw new Error("Unexpected provider call.");
+      },
+      audit: (tool, outcome, requestId) => {
+        toolEvents.push({ tool, outcome, requestId });
+      },
+      requestAudit: (requestId, status) => {
+        httpEvents.push({ requestId, status });
+      },
+    },
+  );
+  server.listen(0, "127.0.0.1");
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}/mcp`;
+
+  const result = await new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          Host: "mcp.example.test",
+          Authorization: "Bearer mock-token",
+          Accept: "application/json, text/event-stream",
+          "Content-Type": "application/json",
+          "X-Request-ID": "untrusted-client-id",
+        },
+      },
+      (response) => {
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => {
+          body += chunk;
+        });
+        response.on("end", () =>
+          resolve({
+            status: response.statusCode,
+            requestId: response.headers["x-request-id"],
+            body: JSON.parse(body),
+          }),
+        );
+      },
+    );
+    req.on("error", reject);
+    req.end(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "list_resource_roots", arguments: {} },
+      }),
+    );
+  });
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.result.isError, true);
+  assert.match(result.requestId, /^[0-9a-f-]{36}$/);
+  assert.notEqual(result.requestId, "untrusted-client-id");
+  assert.equal(exchanges, 0);
+  assert.deepEqual(toolEvents, [
+    {
+      tool: "list_resource_roots",
+      outcome: "rejected",
+      requestId: result.requestId,
+    },
+  ]);
+  assert.deepEqual(httpEvents, [{ requestId: result.requestId, status: 200 }]);
+});
