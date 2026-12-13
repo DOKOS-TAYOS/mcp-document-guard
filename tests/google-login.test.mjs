@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 
-test("Google loopback OAuth callback rejects invalid state and sets security headers", { timeout: 10_000 }, async (t) => {
+test("Google loopback OAuth callback rejects invalid state and sets security headers", {
+  timeout: 10_000,
+}, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "guard-oauth-"));
   const client = join(directory, "client.json");
   const output = join(directory, "credential.json");
@@ -20,9 +22,13 @@ test("Google loopback OAuth callback rejects invalid state and sets security hea
       },
     }),
   );
-  const child = spawn(process.execPath, ["dist/google-login.js", client, output], {
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  const child = spawn(
+    process.execPath,
+    ["dist/google-login.js", client, output],
+    {
+      stdio: ["ignore", "ignore", "pipe"],
+    },
+  );
   const closed = once(child, "close");
   t.after(async () => {
     child.kill();
