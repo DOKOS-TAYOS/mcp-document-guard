@@ -77,7 +77,7 @@ Use the following checklist when repeated authentication failures, request satur
 3. Investigate using the correlated HTTP and tool events, provider-side audit records and current security findings. A request ID identifies one request, not a user. Escalate suspected data exposure through the organization's incident and privacy procedures.
 4. Restore a reviewed policy and known-good image, repeat denial and acceptance tests, and record the corrective action and residual risk before reopening access.
 
-For each production deployment retain the commit, image digest, CI results, CycloneDX runtime SBOM, and the disposition of CodeQL, dependency and secret-scan findings in the organization's protected evidence store. CI SBOM artifacts expire after three days. Secret scanning covers the checked-out source, not historical commits; review repository history separately after suspected exposure. A successful CodeQL job confirms analysis execution, not that every finding is resolved.
+For each production deployment retain the commit, image digest, CI results, CycloneDX runtime SBOM, and the disposition of CodeQL, dependency and secret-scan findings in the organization's protected evidence store. CI SBOM artifacts expire after three days. Secret scanning covers the checked-out source, not historical commits; review repository history separately after suspected exposure. CI runs on pull requests, pushes to the default branch, a weekly schedule, and manual dispatch. The CodeQL job also rejects findings with a reported security severity of 7.0 or higher (high or critical). Review other findings in GitHub code scanning; a successful scan is not proof of vulnerability-free code.
 
 ## Reporting
 
