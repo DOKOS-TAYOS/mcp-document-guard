@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createAudit } from "./audit.js";
+import { createAudit, createRequestAudit } from "./audit.js";
 import {
   createAuthenticator,
   createGraphTokenExchange,
@@ -57,12 +57,14 @@ function start(): void {
     allowedClients: new Set(allowedClients),
     clientSecret,
   };
+  const auditMode = process.env.AUDIT_MODE ?? "all";
   const server = createMcpHttpServer(
     { policy, publicUrl, audience, downloadHosts: new Set(downloadHosts) },
     {
       authenticate: createAuthenticator(authSettings),
       exchange: createGraphTokenExchange(authSettings),
-      audit: createAudit(process.env.AUDIT_MODE ?? "all", console.info),
+      audit: createAudit(auditMode, console.info),
+      requestAudit: createRequestAudit(auditMode, console.info),
     },
   );
   server.on("error", (): void => {
