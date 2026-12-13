@@ -53,9 +53,13 @@ async function start(): Promise<void> {
     policy,
     identity,
     reader,
-    createAudit(process.env.AUDIT_MODE ?? "all", (line): void => {
-      console.error(line);
-    }),
+    createAudit(
+      process.env.AUDIT_MODE ?? "all",
+      (line): void => {
+        console.error(line);
+      },
+      "google_drive_tool",
+    ),
   );
   await server.connect(new StdioServerTransport());
 }
