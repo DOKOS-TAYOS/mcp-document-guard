@@ -128,10 +128,7 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
 
   assert.equal((await send("one")).status, 415);
   assert.equal(events.filter((e) => e.status === 401).length, 1);
-  assert.equal(
-    events.find((e) => e.status === 401).authentication,
-    "rejected",
-  );
+  assert.equal(events.find((e) => e.status === 401).authentication, "rejected");
   assert.equal(new Set(events.map((e) => e.requestId)).size, events.length);
 });
 

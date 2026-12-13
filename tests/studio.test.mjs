@@ -70,10 +70,7 @@ test("Studio validates and exports policies without native access", async (t) =>
     (await send("{}", { "Content-Type": "application/json" })).status,
     403,
   );
-  assert.equal(
-    (await send("{}", { "Content-Encoding": "gzip" })).status,
-    403,
-  );
+  assert.equal((await send("{}", { "Content-Encoding": "gzip" })).status, 403);
   for (const headers of [
     { Host: [new URL(origin).host, "example.test"] },
     { Origin: [origin, "https://example.test"] },
