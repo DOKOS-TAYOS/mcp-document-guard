@@ -11,11 +11,7 @@ export type Tool =
   | "fetch";
 
 export type Outcome = "success" | "partial" | "rejected";
-export type Audit = (
-  tool: Tool,
-  outcome: Outcome,
-  requestId?: string,
-) => void;
+export type Audit = (tool: Tool, outcome: Outcome, requestId?: string) => void;
 export type RequestAudit = (requestId: string, status: number | null) => void;
 
 export function createAudit(
