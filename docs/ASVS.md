@@ -80,7 +80,7 @@ The following 43 individual Level 1 and 2 requirements exhaust chapters V8, V9 a
 
 ## Detailed input and file-handling review
 
-The following 47 requirements cover all Level 1 and 2 entries in V1, V2 and V5 of ASVS 5.0.0. **Gap** indicates a missing control, not a pass. Scoped non-applicability does not extend to an external provider, client or future feature. Together with the identity review, 90 of 253 requirements have an individual entry; remaining requirements are unassessed individually.
+The following 47 requirements cover all Level 1 and 2 entries in V1, V2 and V5 of ASVS 5.0.0. **Gap** indicates a missing control, not a pass. Scoped non-applicability does not extend to an external provider, client or future feature. The identity and input/file-handling reviews together cover 90 individual requirements.
 
 | ASVS ID | Status                | Evidence and remaining work                                                                                                                                                                                   |
 | ------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -131,6 +131,78 @@ The following 47 requirements cover all Level 1 and 2 entries in V1, V2 and V5 o
 | 5.4.1   | Not applicable in app | MCP returns JSON text, not an HTTP attachment endpoint. Studio exports a validated Blob with the fixed name policy.json.                                                                                      |
 | 5.4.2   | Code evidence         | No document filename is interpolated into HTTP attachment headers; Studio export name is constant and tool metadata is JSON encoded.                                                                          |
 | 5.4.3   | Gap                   | No application-level antimalware scan of retrieved documents. Restrict eligible files and require verified provider/operator malware controls before real data; downstream prompt injection remains separate. |
+
+## Detailed web, API, transport and configuration review
+
+The following 51 requirements cover all Level 1 and 2 entries in V3, V4, V12 and V13 of ASVS 5.0.0. This brings individual assessment coverage to 141 of 253 requirements. The optional local model and temporary OAuth callback are distinct trust boundaries; loopback is not equivalent to authenticated encryption. Deployment controls cannot be marked passed without an actual deployment.
+
+| ASVS ID | Status                | Evidence and remaining work                                                                                                                                                               |
+| ------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.2.1   | Partial               | JSON responses, nosniff, restrictive CSP, exact routes and content-type checks; browser context and proxy-generated responses need verification.                                          |
+| 3.2.2   | Code evidence         | Studio editor, CSV, review and cloud views use textContent or value for displayed data; downstream MCP rendering remains external.                                                        |
+| 3.3.1   | Not applicable in app | No application-managed cookies; provider and remote client cookies are outside this scope.                                                                                                |
+| 3.3.2   | Not applicable in app | No application-managed cookies or cookie authentication.                                                                                                                                  |
+| 3.3.3   | Not applicable in app | No application-issued cookie names.                                                                                                                                                       |
+| 3.3.4   | Not applicable in app | No application-issued session cookies; MCP bearer credentials are not browser cookies.                                                                                                    |
+| 3.4.1   | Deployment            | Public HTTPS reverse proxy must set HSTS with at least one-year max-age and includeSubDomains; verify all public responses. Loopback HTTP is separate.                                    |
+| 3.4.2   | Partial               | MCP validates exact Host and optional Origin; Studio requires same-origin POST. No wildcard CORS grant in application code; check proxy-added headers.                                    |
+| 3.4.3   | Partial               | MCP and Studio define restrictive CSP including object-src and base-uri; temporary OAuth callback is plain text and lacks CSP. Verify all response paths.                                 |
+| 3.4.4   | Partial               | MCP and Studio emit nosniff; temporary Google OAuth callback does not currently set it. Proxy and parser errors also require verification.                                                |
+| 3.4.5   | Code evidence         | MCP, Studio and Google loopback callback set no-referrer; verify proxy and client behavior.                                                                                               |
+| 3.4.6   | Partial               | MCP and Studio set frame-ancestors none; callback and intermediary responses need coverage.                                                                                               |
+| 3.5.1   | Code evidence         | Studio POST checks exact local Origin and content type; MCP requires non-cookie bearer authorization; Google OAuth uses random state.                                                     |
+| 3.5.2   | Not applicable in app | Authorization does not rely on CORS preflight alone; exact Origin and bearer or OAuth state checks apply.                                                                                 |
+| 3.5.3   | Code evidence         | MCP tools and Studio policy processing use POST; discovery/catalog and static assets use GET. OAuth callback GET is state-bound.                                                          |
+| 3.5.4   | Deployment            | Studio and OAuth callback bind to loopback; deploy public MCP on a dedicated hostname, not shared with unrelated applications.                                                            |
+| 3.5.5   | Not applicable in app | No postMessage-based application interface in the reviewed Studio modules.                                                                                                                |
+| 3.7.1   | Code evidence         | Studio uses standard HTML, CSS and JavaScript; no legacy browser plugin dependency. Browser patch management remains external.                                                            |
+| 3.7.2   | Code evidence         | Google login constructs a fixed HTTPS authorization URL; no arbitrary browser redirect endpoint in the supported service.                                                                 |
+| 4.1.1   | Partial               | Explicit JSON/text/asset content types; verify SDK response encoding, parser-generated errors and proxy responses end to end.                                                             |
+| 4.1.2   | Deployment            | Reject plaintext public API requests rather than transparently redirecting requests that may contain bearer credentials.                                                                  |
+| 4.1.3   | Partial               | No forwarded identity trusted; exact Host and server-generated request ID. Proxy must reject or overwrite untrusted forwarding headers.                                                   |
+| 4.2.1   | Deployment            | Node HTTP parsing and duplicate sensitive-header checks exist; verify ambiguous framing rejection across proxy and origin with synthetic requests.                                        |
+| 4.3.1   | Not applicable in app | No GraphQL or caller-defined query-expression service; Graph REST and filename substring search are bounded separately.                                                                   |
+| 4.3.2   | Not applicable in app | No GraphQL schema or introspection endpoint.                                                                                                                                              |
+| 4.4.1   | Not applicable in app | No deployed WebSocket listener or client in supported runtime; browser automation WebSocket is test infrastructure.                                                                       |
+| 4.4.2   | Not applicable in app | No runtime WebSocket handshake endpoint.                                                                                                                                                  |
+| 4.4.3   | Not applicable in app | No runtime WebSocket session or dedicated token mechanism.                                                                                                                                |
+| 4.4.4   | Not applicable in app | No HTTP-to-WebSocket session transition in supported runtime.                                                                                                                             |
+| 12.1.1  | Deployment            | Configure TLS 1.2/1.3, prefer 1.3; measure actual public proxy configuration and outbound runtime TLS settings.                                                                           |
+| 12.1.2  | Deployment            | Verify supported cipher suites, preference and certificate configuration on deployed components.                                                                                          |
+| 12.1.3  | Not applicable in app | Application uses delegated bearer tokens, not mTLS identity; reassess if deployment adds mTLS authentication.                                                                             |
+| 12.2.1  | Deployment            | PUBLIC_MCP_URL requires HTTPS; TLS terminates at the proxy. Verify no public direct HTTP listener or insecure fallback.                                                                   |
+| 12.2.2  | Deployment            | Verify public certificate trust, hostname and renewal on the actual endpoint.                                                                                                             |
+| 12.3.1  | Partial               | External Entra, Graph, Google and OpenAI calls use HTTPS. Proxy-origin and optional local model loopback HTTP need explicit trust-boundary assessment.                                    |
+| 12.3.2  | Partial               | Standard Node fetch and JOSE TLS verification, no deliberate certificate bypass in reviewed code. Verify environment trust settings and deployed certificates.                            |
+| 12.3.3  | Gap                   | Proxy-to-origin HTTP and optional loopback model HTTP are supported. Verify physical/process isolation or provide authenticated encrypted transport across untrusted boundaries.          |
+| 12.3.4  | Deployment            | Where internal TLS is used, restrict trust to approved CAs/certificates and validate actual service identity.                                                                             |
+| 13.1.1  | Partial               | Provider and Studio documentation identifies external connections and fixed endpoints; consolidated runtime and build network inventory added below.                                      |
+| 13.2.1  | Partial               | Delegated provider tokens and MSAL confidential client credentials; optional local model HTTP has no service authentication, cloud uses API key. Verify trust and credential lifecycle.   |
+| 13.2.2  | Partial               | Read-only provider scopes and non-root container; actual grants, local model trust, cloud key privilege and service-account access need verification.                                     |
+| 13.2.3  | Partial               | No default production credentials supplied; startup requires configured credentials. Verify operator has not reused example or default credentials.                                       |
+| 13.2.4  | Partial               | Fixed outbound provider origins, approved SharePoint download hosts and loopback model endpoint; infrastructure egress controls remain unverified.                                        |
+| 13.2.5  | Partial               | Fixed asset map, restricted document IDs and outbound URLs; firewall-level destinations and local credential/configuration access need verification.                                      |
+| 13.3.1  | Deployment            | Secret-file option and exclusion from build context; verify key vault or equivalent lifecycle, file ACLs and rotation. Google and cloud credential storage remain local responsibilities. |
+| 13.3.2  | Deployment            | Non-root runtime and read-only mounts support least privilege; verify secret file ownership, process environment access and operator roles.                                               |
+| 13.4.1  | Code evidence         | Docker build-context allowlist and multi-stage image exclude repository metadata; verify actual deployed image or direct Node installation.                                               |
+| 13.4.2  | Deployment            | Runtime image sets NODE_ENV production; verify no inspector, debug environment or development endpoints enabled in actual deployment.                                                     |
+| 13.4.3  | Code evidence         | MCP routes and Studio asset map are explicit, with no directory listing feature; verify proxy/static hosting configuration.                                                               |
+| 13.4.4  | Partial               | MCP accepts POST and discovery GET; Studio and OAuth callback restrict methods. Verify TRACE rejection at the public proxy.                                                               |
+| 13.4.5  | Partial               | Only intended MCP discovery and local Studio catalog/assets are exposed; check deployed proxy and monitoring endpoints.                                                                   |
+
+### Communication inventory
+
+| Component                    | Destination or boundary                                                                        | Protection and verification                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Public SharePoint MCP        | Configured HTTPS hostname and trusted proxy                                                    | Bearer authorization; proxy TLS/HSTS, header normalization and direct-ingress isolation pending.            |
+| Entra authentication and OBO | login.microsoftonline.com                                                                      | HTTPS, tenant-specific keys and fixed origin; live grants and TLS settings pending.                         |
+| Graph document reads         | graph.microsoft.com and configured SharePoint download hosts                                   | HTTPS, selected delegated scope, constrained redirects; signed download URLs remain server-side.            |
+| Google local login           | accounts.google.com, oauth2.googleapis.com and openidconnect.googleapis.com                    | HTTPS plus temporary HTTP IPv4 loopback callback with state and PKCE.                                       |
+| Google local runtime         | Official Google Drive MCP endpoint                                                             | HTTPS, read-only tool allowlist and account-bound token; local stdio client trusted by OS.                  |
+| Configuration Studio         | 127.0.0.1 on assigned port                                                                     | Local HTTP only; never expose through public proxy or port forwarding.                                      |
+| Optional local model         | 127.0.0.1 on configured port                                                                   | Local HTTP, no service authentication; trusted single-machine process only.                                 |
+| Optional cloud model         | api.openai.com                                                                                 | HTTPS, API key, request cap and synthetic policy; free-text instructions must not contain real data.        |
+| Build and CI                 | Configured npm registry, image registries, Debian mirrors and GitHub Actions/scanner endpoints | Pinned inputs and checks where supported; build egress and third-party integrity are separate from runtime. |
 
 ## MCP-specific risks
 

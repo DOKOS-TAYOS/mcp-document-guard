@@ -155,6 +155,8 @@ docker run --detach --name sharepoint-mcp --read-only --cap-drop ALL --security-
 
 For a direct Node launch, export the same settings using local filesystem paths and run `npm start`. Place an HTTPS reverse proxy in front of the listener. Route `/mcp` and `/.well-known/oauth-protected-resource/mcp` to port 3000 and preserve the public Host header. Restrict ingress to the proxy, set rate and body limits, and redact authorization headers, request bodies and query strings from proxy logs. Limit service egress to Entra, Graph and the approved SharePoint download hosts. Browser requests must have the service's own Origin. Remote MCP clients using native HTTP can omit Origin.
 
+For production acceptance, require TLS 1.2 or 1.3 with trusted certificates, HSTS on the public HTTPS endpoint (at least one year, including subdomains), and rejection of plaintext API requests rather than redirects. Reject ambiguous HTTP framing, strip untrusted forwarding headers, and verify TRACE is disabled at the proxy. Keep the origin inaccessible from external networks. If proxy-to-origin traffic crosses an untrusted network, use authenticated encrypted transport rather than relying on plain HTTP. Never disable TLS certificate verification. Record the actual proxy configuration and verification results before allowing real documents.
+
 ```sh
 curl -i https://mcp.example.test/.well-known/oauth-protected-resource/mcp
 curl -i -X POST https://mcp.example.test/mcp
