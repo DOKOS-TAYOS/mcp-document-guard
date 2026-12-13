@@ -110,10 +110,13 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
   assert.equal(limited.status, 429);
   assert.equal(limited.retryAfter, "1");
   assert.match(limited.requestId, /^[0-9a-f-]{36}$/);
-  assert.deepEqual(events.find((e) => e.requestId === limited.requestId), {
-    requestId: limited.requestId,
-    status: 429,
-  });
+  assert.deepEqual(
+    events.find((e) => e.requestId === limited.requestId),
+    {
+      requestId: limited.requestId,
+      status: 429,
+    },
+  );
   assert.equal((await send("invalid")).status, 401);
 
   // A different user is admitted, then rejected by the content-type check.
