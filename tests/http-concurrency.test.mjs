@@ -5,15 +5,12 @@ import { test } from "node:test";
 import { createMcpHttpServer } from "../dist/server.js";
 import { loadPolicy } from "../dist/yaml.js";
 
-test("concurrent MCP requests are limited per verified user", async (t) => {
+test("per-user request limit", { timeout: 10_000 }, async (t) => {
   const policy = loadPolicy("config/policy.example.yaml");
   const userOne = "11111111-1111-1111-1111-111111111111";
   const userTwo = "22222222-2222-2222-2222-222222222222";
   let authenticated = 0;
-  let allStarted;
-  const started = new Promise((resolve) => {
-    allStarted = resolve;
-  });
+  const { promise: started, resolve: allStarted } = Promise.withResolvers();
   const server = createMcpHttpServer(
     {
       policy,
@@ -76,32 +73,42 @@ test("concurrent MCP requests are limited per verified user", async (t) => {
   });
   await started;
 
-  async function send(token) {
-    return await fetch(url, {
-      method: "POST",
-      headers: {
-        ...headers,
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "text/plain",
-      },
-      body: "test",
+  function send(token) {
+    return new Promise((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: "POST",
+          headers: {
+            ...headers,
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "text/plain",
+          },
+        },
+        (response) => {
+          response.resume();
+          response.on("end", () =>
+            resolve({
+              status: response.statusCode,
+              retryAfter: response.headers["retry-after"],
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end("test");
     });
   }
 
   const limited = await send("one");
   assert.equal(limited.status, 429);
-  assert.equal(limited.headers.get("retry-after"), "1");
-  await limited.text();
+  assert.equal(limited.retryAfter, "1");
 
   // A different user is admitted, then rejected by the content-type check.
-  const other = await send("two");
-  assert.equal(other.status, 415);
-  await other.text();
+  assert.equal((await send("two")).status, 415);
 
   for (const req of held) req.end("!");
   assert.deepEqual(await Promise.all(completed), [400, 400, 400, 400]);
 
-  const recovered = await send("one");
-  assert.equal(recovered.status, 415);
-  await recovered.text();
+  assert.equal((await send("one")).status, 415);
 });
