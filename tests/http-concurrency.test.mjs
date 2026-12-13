@@ -10,6 +10,7 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
   const userOne = "11111111-1111-1111-1111-111111111111";
   const userTwo = "22222222-2222-2222-2222-222222222222";
   let authenticated = 0;
+  const events = [];
   const { promise: started, resolve: allStarted } = Promise.withResolvers();
   const server = createMcpHttpServer(
     {
@@ -36,6 +37,10 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
         throw new Error("Unexpected provider call.");
       },
       audit: () => {},
+      requestAudit: (requestId, status) => {
+        events.push({ requestId, status });
+        if (status === 401) throw new Error("Unavailable audit sink.");
+      },
     },
   );
   server.listen(0, "127.0.0.1");
@@ -91,6 +96,7 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
             resolve({
               status: response.statusCode,
               retryAfter: response.headers["retry-after"],
+              requestId: response.headers["x-request-id"],
             }),
           );
         },
@@ -103,6 +109,15 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
   const limited = await send("one");
   assert.equal(limited.status, 429);
   assert.equal(limited.retryAfter, "1");
+  assert.match(limited.requestId, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(
+    events.find((e) => e.requestId === limited.requestId),
+    {
+      requestId: limited.requestId,
+      status: 429,
+    },
+  );
+  assert.equal((await send("invalid")).status, 401);
 
   // A different user is admitted, then rejected by the content-type check.
   assert.equal((await send("two")).status, 415);
@@ -111,4 +126,6 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
   assert.deepEqual(await Promise.all(completed), [400, 400, 400, 400]);
 
   assert.equal((await send("one")).status, 415);
+  assert.equal(events.filter((e) => e.status === 401).length, 1);
+  assert.equal(new Set(events.map((e) => e.requestId)).size, events.length);
 });

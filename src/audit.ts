@@ -11,7 +11,8 @@ export type Tool =
   | "fetch";
 
 export type Outcome = "success" | "partial" | "rejected";
-export type Audit = (tool: Tool, outcome: Outcome) => void;
+export type Audit = (tool: Tool, outcome: Outcome, requestId?: string) => void;
+export type RequestAudit = (requestId: string, status: number | null) => void;
 
 export function createAudit(
   mode: string,
@@ -19,7 +20,7 @@ export function createAudit(
 ): Audit {
   if (mode !== "off" && mode !== "all" && mode !== "problems")
     throw new Error("Invalid AUDIT_MODE.");
-  return (tool: Tool, outcome: Outcome): void => {
+  return (tool: Tool, outcome: Outcome, requestId?: string): void => {
     if (mode === "off" || (mode === "problems" && outcome === "success"))
       return;
     write(
@@ -28,6 +29,30 @@ export function createAudit(
         time: new Date().toISOString(),
         tool,
         outcome,
+        ...(requestId === undefined ? {} : { request_id: requestId }),
+      }),
+    );
+  };
+}
+
+export function createRequestAudit(
+  mode: string,
+  write: (line: string) => void,
+): RequestAudit {
+  if (mode !== "off" && mode !== "all" && mode !== "problems")
+    throw new Error("Invalid AUDIT_MODE.");
+  return (requestId, status): void => {
+    if (
+      mode === "off" ||
+      (mode === "problems" && status !== null && status < 400)
+    )
+      return;
+    write(
+      JSON.stringify({
+        event: "sharepoint_http",
+        time: new Date().toISOString(),
+        request_id: requestId,
+        status,
       }),
     );
   };
