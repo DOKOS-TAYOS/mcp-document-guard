@@ -59,6 +59,8 @@ This is a technical baseline informed by [ISO/IEC 27001:2022](https://www.iso.or
 
 The Annex A references are a selective mapping to technical contributions, not a declaration that these controls are fully implemented. Use [ISO/IEC 27002:2022](https://www.iso.org/standard/75652.html) for control guidance and record applicability, ownership, residual risks and operating evidence in the organization's statement of applicability.
 
+See the [ASVS and MCP verification review](ASVS.md) for selected requirement evidence and remaining verification gaps.
+
 Before permitting real documents:
 
 - Complete the provider-specific live verification checklists, including cross-user denial and revocation tests. Keep writes disabled.
