@@ -10,7 +10,7 @@ export type Tool =
   | "search"
   | "fetch";
 
-export type Outcome = "success" | "partial" | "rejected";
+export type Outcome = "success" | "partial" | "rejected" | "limited" | "error";
 export type Audit = (tool: Tool, outcome: Outcome, requestId?: string) => void;
 export type AuthenticationOutcome =
   | "not_attempted"
