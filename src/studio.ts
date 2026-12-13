@@ -27,7 +27,7 @@ function respond(
     "Content-Type": type,
     "Cache-Control": "no-store",
     "Content-Security-Policy":
-      "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -178,7 +178,9 @@ export function createStudioServer(
       const origin = `http://${host}`;
       if (
         !host ||
+        request.headersDistinct.host?.length !== 1 ||
         request.headers.host !== host ||
+        (request.headersDistinct.origin?.length ?? 0) > 1 ||
         (request.headers.origin !== undefined &&
           request.headers.origin !== origin)
       ) {
@@ -193,7 +195,9 @@ export function createStudioServer(
       ) {
         if (
           request.headers.origin !== origin ||
-          request.headers["content-type"] !== "text/plain;charset=UTF-8"
+          request.headersDistinct["content-type"]?.length !== 1 ||
+          request.headers["content-type"] !== "text/plain;charset=UTF-8" ||
+          request.headers["content-encoding"] !== undefined
         ) {
           json(response, 403, {
             error: "Same-origin policy request required.",

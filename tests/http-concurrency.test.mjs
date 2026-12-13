@@ -37,8 +37,8 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
         throw new Error("Unexpected provider call.");
       },
       audit: () => {},
-      requestAudit: (requestId, status) => {
-        events.push({ requestId, status });
+      requestAudit: (requestId, status, authentication) => {
+        events.push({ requestId, status, authentication });
         if (status === 401) throw new Error("Unavailable audit sink.");
       },
     },
@@ -115,6 +115,7 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
     {
       requestId: limited.requestId,
       status: 429,
+      authentication: "accepted",
     },
   );
   assert.equal((await send("invalid")).status, 401);
@@ -127,6 +128,7 @@ test("per-user request limit", { timeout: 10_000 }, async (t) => {
 
   assert.equal((await send("one")).status, 415);
   assert.equal(events.filter((e) => e.status === 401).length, 1);
+  assert.equal(events.find((e) => e.status === 401).authentication, "rejected");
   assert.equal(new Set(events.map((e) => e.requestId)).size, events.length);
 });
 
@@ -158,8 +160,8 @@ test("denied MCP calls correlate audit events without contacting Graph", async (
       audit: (tool, outcome, requestId) => {
         toolEvents.push({ tool, outcome, requestId });
       },
-      requestAudit: (requestId, status) => {
-        httpEvents.push({ requestId, status });
+      requestAudit: (requestId, status, authentication) => {
+        httpEvents.push({ requestId, status, authentication });
       },
     },
   );
@@ -222,5 +224,7 @@ test("denied MCP calls correlate audit events without contacting Graph", async (
       requestId: result.requestId,
     },
   ]);
-  assert.deepEqual(httpEvents, [{ requestId: result.requestId, status: 200 }]);
+  assert.deepEqual(httpEvents, [
+    { requestId: result.requestId, status: 200, authentication: "accepted" },
+  ]);
 });
