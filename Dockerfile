@@ -25,7 +25,7 @@ RUN npm run build
 RUN npm ci --omit=dev
 
 # The runtime needs Node and production dependencies, not build tools or a shell.
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime
 WORKDIR /app
 ENV NODE_ENV=production BIND_HOST=0.0.0.0 PORT=3000
 COPY --from=build /app/package.json /app/package-lock.json ./
