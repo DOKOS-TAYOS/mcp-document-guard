@@ -40,9 +40,33 @@ Before any runtime write, establish a conditional commit tied to the version rea
 
 ## Deployment and privacy
 
-Terminate TLS at a trusted proxy, preserve the public Host header and restrict direct access to the listener. The service checks Host and Origin, limits request sizes and concurrent requests, and sets a per-request deadline. Apply network rate limits at the proxy. The Docker image runs as a non-root user and supports a read-only filesystem and read-only mounts.
+Terminate TLS at a trusted proxy, preserve the public Host header and restrict direct access to the listener. The service checks Host and Origin, limits request sizes and concurrent requests, and sets a per-request deadline. The HTTP listener admits up to eight concurrent requests globally and four per verified user; excess requests return 503 or 429 respectively. These are in-process concurrency limits, not request-rate quotas. Apply network and authentication rate limits at the proxy, including limits on unauthenticated traffic. The Docker image runs as a non-root user and supports a read-only filesystem and read-only mounts.
 
 The configurable [tool-level audit](CONFIGURATION.md#audit-logging) records an event type, timestamp, tool name and coarse outcome. It excludes identities, IP addresses, aliases, item IDs, filenames, search queries, documents, tokens and URLs. Audit sink exceptions leave tool authorization and results independent of the logger. Use restricted access and retention for service and proxy logs. Keep actual tenant IDs, resource IDs, credentials and documents out of commits. Authorized content sent to an AI service may be processed or retained by that provider. Review data handling and residency before using real content.
+
+## Security baseline and operational evidence
+
+This is a technical baseline informed by [ISO/IEC 27001:2022](https://www.iso.org/standard/27001), [OWASP ASVS 5.0](https://owasp.org/projects/asvs/), [OWASP MCP Top 10](https://owasp.org/projects/mcp-top-10/) and [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final). It is not a certification, a complete statement of applicability, or an independent assessment.
+
+| Control area          | Repository evidence                                                                                | Operator responsibility                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity and access   | `src/auth.ts`, policy engine, provider adapters and denial tests                                   | Review assignments and native grants; test revocation with real synthetic accounts.                                                                      |
+| Data protection       | Read-only routes, bounded content, restricted redirects and minimal logs                           | Classify documents, approve AI destinations and retention, enforce TLS and network access.                                                               |
+| Availability          | Global and per-user concurrency limits, request budgets, deadlines                                 | Enforce proxy quotas and timeouts; set container CPU, memory and process limits; test load and recovery.                                                 |
+| Secure development    | Locked dependencies, pinned CI actions, Dependabot, npm audit and runtime image vulnerability gate | Review proposed updates and current CI results; monitor new advisories; document any remediation or risk decision.                                       |
+| Logging and incidents | Tool outcome audit and private reporting procedure                                                 | Collect restricted, time-synchronized proxy and service logs; alert on repeated denial and saturation; define retention, contacts and incident response. |
+| Change and recovery   | Validated policy, immutable runtime configuration and automated checks                             | Review policy diffs, protect configuration and credentials, test rollback, require approved changes and maintain evidence.                               |
+
+Before permitting real documents:
+
+- Complete the provider-specific live verification checklists, including cross-user denial and revocation tests. Keep writes disabled.
+- Use a trusted TLS proxy with explicit request and connection limits, restrict direct listener access and outbound destinations, and deploy the non-root container with a read-only filesystem, dropped capabilities, no-new-privileges and resource limits.
+- Store credentials outside source control, preferably as a restricted secret file. Define rotation and revocation procedures. Back up policies securely and exercise restoration.
+- Retain the passing CI results for the deployed commit and image digest. Investigate high or critical findings rather than disabling the gate. Enable repository secret scanning and protected review where available.
+- Keep audit enabled, verify that records reach the intended protected sink, and test the alert and incident procedure. Tool logs do not identify individual users; use separately controlled identity-aware infrastructure logs only when justified. Never log document contents or bearer tokens.
+- Treat retrieved document text as untrusted data in the client. A document can contain prompt injection; read-only server authorization does not prevent an AI client from disclosing authorized content through other tools.
+
+Residual risks include non-atomic upstream permission/content observations, provider revocation delay, compromised trusted extensions or clients, audit sink failure, and denial of service before authentication. The operator must assess these risks, assign owners and decide whether the deployment is acceptable. Mocked tests do not establish live provider behavior or organizational compliance.
 
 ## Reporting
 

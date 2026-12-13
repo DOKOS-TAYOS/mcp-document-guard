@@ -141,7 +141,7 @@ AUDIT_MODE=all
 
 Use comma-separated lowercase client IDs and exact commercial SharePoint hostnames for multiple entries. Supply one of `ENTRA_CLIENT_SECRET_FILE` or `ENTRA_CLIENT_SECRET`. The latter reads the secret from the environment. `PORT` defaults to 3000. `BIND_HOST` defaults to loopback when running `npm start` directly and all interfaces inside the Docker image.
 
-Run the following single-line commands in PowerShell or a POSIX shell from the repository. Replace the example secret path with a private file readable by the container's `node` user (UID 1000 on Linux).
+Run the following single-line commands in PowerShell or a POSIX shell from the repository. Replace the example secret path with a private file readable by the container's non-root user (UID/GID 65532 on Linux). When migrating from the previous Node image, review the ownership and permissions of both mounted files; do not make secrets world-readable. The runtime has no shell or package manager; use `docker logs` for diagnostics.
 
 ```sh
 npm ci

@@ -51,15 +51,6 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --tag mcp-document-guard:ci .
-      - name: Inventory vulnerabilities in the final runtime image
-        shell: bash
-        run: |
-          curl --fail --silent --show-error --location --retry 3 \
-            https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz \
-            -o "$RUNNER_TEMP/trivy.tar.gz"
-          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
-          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --no-progress --severity HIGH,CRITICAL mcp-document-guard:ci
       - name: Smoke-test the non-root, read-only container
         shell: bash
         run: |
@@ -72,8 +63,17 @@ jobs:
             -e ENTRA_CLIENT_SECRET=fictional-ci-secret -e SHAREPOINT_DOWNLOAD_HOSTS=fixture.sharepoint.com \
             mcp-document-guard:ci
           trap 'docker logs sharepoint-mcp-ci; docker rm -f sharepoint-mcp-ci' EXIT
-          test "$(docker exec sharepoint-mcp-ci id -u)" -ne 0
+          test "$(docker exec sharepoint-mcp-ci /nodejs/bin/node -p 'process.getuid()')" = 65532
           curl --retry 5 --retry-all-errors --retry-delay 1 --max-time 5 --fail --silent --show-error \
             -H 'Host: mcp.example.test' http://127.0.0.1:3000/.well-known/oauth-protected-resource/mcp
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST \
             -H 'Host: mcp.example.test' http://127.0.0.1:3000/mcp)" = 401
+      - name: Reject high and critical vulnerabilities in the runtime image
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz \
+            -o "$RUNNER_TEMP/trivy.tar.gz"
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --no-progress --exit-code 1 --severity HIGH,CRITICAL mcp-document-guard:ci
