@@ -28,6 +28,56 @@ Identifiers below refer to ASVS 5.0.0. **Code evidence** means an implementation
 | 16.4.2, 16.4.3             | Deployment    | Protected external log collection, monitoring and incident response remain operator responsibilities.                                                                                  |
 | 16.5.1, 16.5.3             | Partial       | Generic HTTP errors and fail-closed authorization tests. Full exception-path verification pending.                                                                                     |
 
+## Detailed identity and authorization review
+
+The following 43 individual Level 1 and 2 requirements exhaust chapters V8, V9 and V10 of ASVS 5.0.0. This supplements the grouped evidence above. **External** denotes an unverified provider, client or deployment responsibility, not a pass. **Not applicable in app** is limited to the currently implemented feature scope; reassess when adding the relevant protocol feature. Code evidence is not an independent verification or a live test.
+
+| ASVS ID | Status                | Evidence and remaining work                                                                                                                                 |
+| ------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8.1.1   | Code evidence         | CONFIGURATION.md defines explicit role, operation, resource and native-access intersections.                                                                |
+| 8.1.2   | Partial               | Whole-document read grants; CSV column constraints apply to specific plugins, not field-level read redaction. Operator must classify whole files.           |
+| 8.2.1   | Code evidence         | tools.ts and policy.ts require an assigned role and operation grant; denial tests.                                                                          |
+| 8.2.2   | Partial               | service.ts and both adapters verify object scope and ancestry; live native-access isolation pending.                                                        |
+| 8.2.3   | Partial               | Fixed result projections and whole-file grants; no per-field read ACL or redaction. Cannot use column constraints to hide sensitive columns.                |
+| 8.3.1   | Code evidence         | Server-side policy decisions use verified provider facts, not Studio or client claims.                                                                      |
+| 8.4.1   | Partial               | One configured Entra tenant or Google subject per instance; policy and token bindings reject mismatches. Verify isolation of multiple deployments.          |
+| 9.1.1   | Code evidence         | auth.ts verifies JWT signatures; tests/auth.test.mjs rejects an unknown signing key.                                                                        |
+| 9.1.2   | Code evidence         | RS256 allowlist; regression rejects HS256.                                                                                                                  |
+| 9.1.3   | Code evidence         | Tenant-specific JWKS endpoint; regression rejects wrong-key signature with embedded key hints using a trusted test resolver. Live key rotation not tested.  |
+| 9.2.1   | Code evidence         | Required exp and nbf; expired, future and missing-claim regressions. Provider clock configuration remains external.                                         |
+| 9.2.2   | Partial               | Version, tenant, approved client, object ID and delegated scope required; app tokens rejected. Verify actual provider token types.                          |
+| 9.2.3   | Code evidence         | Configured audience is required, including rejection of multiple audiences.                                                                                 |
+| 9.2.4   | External              | Audience issuance and uniqueness are controlled by Entra; resource server independently rejects wrong audiences.                                            |
+| 10.1.1  | Partial               | Separate OBO token; Graph redirect omits authorization; Google access token stays in local service. Verify client and credential storage.                   |
+| 10.1.2  | Partial               | Google loopback code flow uses random per-attempt state and S256 verifier; live transaction binding not tested.                                             |
+| 10.2.1  | Partial               | Google code flow uses state and PKCE; live callback and negative consent tests pending.                                                                     |
+| 10.2.2  | Partial               | Google uses fixed authorization and token endpoints; MSAL uses configured Entra tenant and fixed origin. Remote client flow remains external.               |
+| 10.3.1  | Code evidence         | Entra resource server verifies audience; Google stdio is not an OAuth resource server.                                                                      |
+| 10.3.2  | Partial               | Delegated scope, tenant, object ID, approved client and local grants; provider enforcement and unsupported authorization claim semantics need live review.  |
+| 10.3.3  | Partial               | Uses Entra tenant/object ID and verified Google subject rather than mutable email; confirm identity lifecycle with providers.                               |
+| 10.3.4  | External              | No application-specific MFA or freshness claim policy; operator must configure and verify required authentication strength.                                 |
+| 10.4.1  | External              | Redirect registration and matching enforced by authorization providers, not this application.                                                               |
+| 10.4.2  | External              | Authorization-code single use and replay response controlled by providers.                                                                                  |
+| 10.4.3  | External              | Code lifetime controlled by provider; local Google listener has a three-minute deadline.                                                                    |
+| 10.4.4  | External              | Provider grant configuration requires inspection; Google helper requests authorization code, MSAL uses OBO.                                                 |
+| 10.4.5  | External              | Provider refresh-token replay protection; local Google helper does not persist refresh tokens.                                                              |
+| 10.4.6  | External              | Provider must enforce PKCE; Google helper sends S256 challenge and verifier.                                                                                |
+| 10.4.7  | External              | No authorization server implemented; intended remote client registration and provider controls require verification.                                        |
+| 10.4.8  | External              | Refresh-token expiration controlled by providers; no local Google refresh token stored.                                                                     |
+| 10.4.9  | External              | Consent and token revocation require actual provider verification.                                                                                          |
+| 10.4.10 | Partial               | MSAL confidential client authenticates with its configured secret; provider enforcement and storage not tested live.                                        |
+| 10.4.11 | Partial               | Exact requested Graph scope and confirmed response scope; Google helper checks returned read-only scopes. Native grants require inspection.                 |
+| 10.5.1  | Not applicable in app | No ID-token authentication or acceptance; downstream client/IdP OIDC handling is separate.                                                                  |
+| 10.5.2  | Not applicable in app | Google uses verified UserInfo subject; Entra accepts delegated access tokens, not ID tokens.                                                                |
+| 10.5.3  | Partial               | Tenant authority and allowed Entra network origin; Google uses fixed endpoints. MSAL discovery validation and client integration not exhaustively assessed. |
+| 10.5.4  | Not applicable in app | No ID tokens consumed; access-token audience is verified separately.                                                                                        |
+| 10.5.5  | Not applicable in app | No back-channel logout implemented or supported.                                                                                                            |
+| 10.6.1  | External              | No OpenID Provider implemented; provider response-mode policy requires external evidence.                                                                   |
+| 10.6.2  | External              | No OpenID Provider logout endpoint; provider-side behavior requires external evidence.                                                                      |
+| 10.7.1  | External              | Provider consent handling; Google helper requests consent explicitly.                                                                                       |
+| 10.7.2  | External              | Actual provider consent screen and scope presentation not tested.                                                                                           |
+| 10.7.3  | External              | Provider consent management and revocation not tested.                                                                                                      |
+
 ## MCP-specific risks
 
 Review against the [OWASP MCP Top 10](https://owasp.org/projects/mcp-top-10/). These are risk categories, not certification checks.

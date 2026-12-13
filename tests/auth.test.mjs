@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { generateKeyPair, SignJWT } from "jose";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import {
   authority,
   createAuthenticator,
@@ -31,8 +31,12 @@ before(async () => {
   authenticate = createAuthenticator(settings, async () => key.publicKey);
 });
 
-/** @param {import("jose").JWTPayload} override @param {CryptoKey} signingKey @returns {Promise<string>} */
-function token(override = {}, signingKey = key.privateKey) {
+/** @param {import("jose").JWTPayload} override @param {CryptoKey} signingKey @param {import("jose").JWTHeaderParameters} header @returns {Promise<string>} */
+function token(
+  override = {},
+  signingKey = key.privateKey,
+  header = { alg: "RS256" },
+) {
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({
     iss: issuer,
@@ -48,7 +52,7 @@ function token(override = {}, signingKey = key.privateKey) {
     exp: now + 60,
     ...override,
   })
-    .setProtectedHeader({ alg: "RS256" })
+    .setProtectedHeader(header)
     .sign(signingKey);
 }
 
@@ -84,6 +88,10 @@ for (const [label, override] of Object.entries({
   "duplicate groups": { groups: [group, group] },
   "missing delegated scope": { scp: undefined, roles: [MCP_SCOPE] },
   "incorrect scope": { scp: `${MCP_SCOPE}.All` },
+  "missing expiration": { exp: undefined },
+  "missing not-before": { nbf: undefined },
+  "missing issued-at": { iat: undefined },
+  "missing subject": { sub: undefined },
   "expired token": { exp: 1 },
   "future token": { nbf: 9999999999 },
 })) {
@@ -94,6 +102,26 @@ for (const [label, override] of Object.entries({
 
 test("Entra rejects a signature from an unknown key", async () => {
   await assert.rejects(authenticate(await token({}, otherKey.privateKey)));
+});
+
+test("Entra rejects symmetric signing algorithms", async () => {
+  const assertion = await new SignJWT({})
+    .setProtectedHeader({ alg: "HS256" })
+    .sign(new Uint8Array(32));
+  await assert.rejects(authenticate(assertion), {
+    code: "ERR_JOSE_ALG_NOT_ALLOWED",
+  });
+});
+
+test("Entra rejects a forged signature despite caller-supplied key hints", async () => {
+  const assertion = await token({}, otherKey.privateKey, {
+    alg: "RS256",
+    jwk: await exportJWK(otherKey.publicKey),
+    jku: "https://untrusted.invalid/jwks",
+  });
+  await assert.rejects(authenticate(assertion), {
+    code: "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
+  });
 });
 
 /** @param {string} scope @param {object[]} calls @returns {typeof fetch} */

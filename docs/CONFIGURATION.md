@@ -33,6 +33,8 @@ Optional `plugins` enables explicitly named installed operations. See [custom op
 
 An append rule must target an exact file and have `extensions: ["csv"]`. The policy core checks the row count supplied by trusted server code and returns the rule's column and size constraints. The separate offline module validates CSV bytes and rows. SharePoint writes are disabled. The last filename suffix is checked case-insensitively, and content validation is a separate step.
 
+Read permission is a whole-document grant. The columns constraint is not a read-redaction mechanism: a caller allowed to read a CSV can receive its full contents, including columns not listed in a plugin rule. Keep documents requiring different field-level access in separate resources; do not grant read on a file whose full content the caller must not receive.
+
 Roles are additive. Each operation must satisfy one complete rule; constraints are never combined across rules. Matching roles are evaluated in sorted alias order and rules in configuration order. The first matching rule supplies downstream constraints; if later content validation fails, the operation must fail rather than relax constraints automatically. Omitting an identity assignment grants nothing. Unresolved group membership (`null`) contributes no group grants but preserves valid direct user assignments. Invalid group facts invalidate the identity.
 
 ## Administrator diagnostics
