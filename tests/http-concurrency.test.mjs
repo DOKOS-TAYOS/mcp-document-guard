@@ -228,3 +228,91 @@ test("denied MCP calls correlate audit events without contacting Graph", async (
     { requestId: result.requestId, status: 200, authentication: "accepted" },
   ]);
 });
+
+test("global request limit applies before authentication and recovers", {
+  timeout: 10_000,
+}, async (t) => {
+  const policy = loadPolicy("config/policy.example.yaml");
+  const { promise: saturated, resolve: allStarted } = Promise.withResolvers();
+  const { promise: released, resolve: release } = Promise.withResolvers();
+  let attempts = 0;
+  const events = [];
+  const server = createMcpHttpServer(
+    {
+      policy,
+      publicUrl: new URL("https://mcp.example.test/mcp"),
+      audience: "33333333-3333-3333-3333-333333333333",
+      downloadHosts: new Set(),
+    },
+    {
+      authenticate: async () => {
+        if (++attempts === 8) allStarted();
+        await released;
+        throw new Error("Invalid test credential.");
+      },
+      exchange: async () => {
+        assert.fail("Unexpected provider call.");
+      },
+      audit: () => {},
+      requestAudit: (requestId, status, authentication) => {
+        events.push({ requestId, status, authentication });
+      },
+    },
+  );
+  server.listen(0, "127.0.0.1");
+  t.after(() => {
+    release();
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${server.address().port}/mcp`;
+  function send() {
+    return new Promise((resolve, reject) => {
+      const req = request(
+        url,
+        {
+          method: "POST",
+          agent: false,
+          headers: {
+            Host: "mcp.example.test",
+            Authorization: "Bearer mock-token",
+            "Content-Type": "application/json",
+          },
+        },
+        (response) => {
+          response.resume();
+          response.on("end", () =>
+            resolve({
+              status: response.statusCode,
+              retryAfter: response.headers["retry-after"],
+              requestId: response.headers["x-request-id"],
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end("{}");
+    });
+  }
+  const pending = Promise.all(Array.from({ length: 8 }, () => send()));
+  // Observe failures even if an earlier assertion aborts this test.
+  void pending.catch(() => {});
+  await saturated;
+  const limited = await send();
+  assert.equal(limited.status, 503);
+  assert.equal(limited.retryAfter, "1");
+  assert.equal(attempts, 8);
+  assert.deepEqual(
+    events.find((event) => event.requestId === limited.requestId),
+    {
+      requestId: limited.requestId,
+      status: 503,
+      authentication: "not_attempted",
+    },
+  );
+  release();
+  assert.ok((await pending).every((response) => response.status === 401));
+  assert.equal((await send()).status, 401);
+  assert.equal(attempts, 9);
+});
