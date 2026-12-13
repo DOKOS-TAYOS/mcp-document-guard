@@ -50,7 +50,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: docker pull gcr.io/distroless/nodejs24-debian13:nonroot
       - run: docker build --tag mcp-document-guard:ci .
       - name: Smoke-test the non-root, read-only container
         shell: bash
