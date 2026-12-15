@@ -83,7 +83,6 @@ test both an allowed and a denied user using the
 [live checklist](docs/CONFIGURATION.md#verify-in-a-real-tenant). Neither the
 offline commands nor Studio prove that a live user can access a document.
 
-
 ## Google Drive local pilot
 
 The [Google Drive setup](docs/GOOGLE_DRIVE.md) describes the separate single-account stdio entry point, read-only OAuth login and version 2 policy. It calls Google's official remote Drive MCP, not the Drive REST API. It is not a remote multi-user Google deployment and has not been validated with a live account.
@@ -114,7 +113,6 @@ with absolute executable/project/policy/token paths as appropriate.
 Use synthetic allow/deny cases from the live checklist. Close the local client
 to stop the pilot; renew the expiring token deliberately as the guide describes.
 Do not pass a token to a remote AI client or expose the stdio process through a bridge.
-
 
 ## Custom operations and administration
 
