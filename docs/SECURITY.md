@@ -74,6 +74,14 @@ Before permitting real documents:
 
 Residual risks include non-atomic upstream permission/content observations, provider revocation delay, compromised trusted extensions or clients, audit sink failure, and denial of service before authentication. The operator must assess these risks, assign owners and decide whether the deployment is acceptable. Mocked tests do not establish live provider behavior or organizational compliance.
 
+## Runtime vulnerability disposition
+
+The Trivy HIGH/CRITICAL gate remains active. As of 2026-12-23, Debian 13's `libc6` version `2.41-12+deb13u6` is affected by [CVE-2026-146838](https://security-tracker.debian.org/tracker/CVE-2026-146838); Debian has no stable fix and classifies it as a minor issue. CP1255 is used only by the `yi_US` locale, and CP1258 has no supported locale. The reviewed Distroless digest `sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe` contains the conversion modules but no locale archive, `yi_US` or locale generation tooling (all four architecture manifests and their 55 distinct layers inspected and SHA-256 verified).
+
+CI may generate a temporary OpenVEX statement for **only** this CVE and exact package version on the reviewed Linux/amd64 runtime. It checks the immutable image ID, base layer fingerprint, image configuration and exported final filesystem, then runs a native `setlocale` probe in the same non-root, read-only image. The statement is used only for the scan of that image ID, not as a reusable assertion for Debian or other images. Trivy displays the suppressed finding and CI retains the statement with the runtime SBOM. Any failed verification, changed base, changed package version, or expiry on 2027-01-23 UTC means Trivy scans without VEX; all other high/critical findings remain blocking. Review the Debian tracker and remove the disposition when a fixed image is available. If an updated affected base or an extension of the review period is proposed, repeat and document the evidence before changing the guard.
+
+This disposition assumes the documented read-only container deployment without custom locale data, locale search-path overrides, or injected native libraries. It does not assert that the vulnerable glibc component is fixed, nor cover other deployments (including direct Node launches). Do not use the generated statement to suppress findings for those deployments.
+
 ## Incident response and evidence
 
 Use the following checklist when repeated authentication failures, request saturation, unexpected tool denials, a secret leak or a vulnerability alert suggests an incident:
