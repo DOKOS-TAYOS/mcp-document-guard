@@ -70,7 +70,7 @@ Example client configuration (the exact configuration location depends on the cl
 }
 ```
 
-The server exposes list_resource_roots, list_files, search_files, get_metadata, read_file, search and fetch, plus explicitly authorized [read-only plugins](PLUGINS.md). It does not expose the upstream tools directly. Stdout is reserved for MCP; minimal audit events go to stderr. AUDIT_MODE may be all, problems or off. Only an OS-trusted local process should launch this service; do not expose its stdio or credential through an unauthenticated bridge.
+The server exposes list_resource_roots, list_files, search_files, get_metadata, read_file, search and fetch, plus explicitly authorized [read-only plugins](PLUGINS.md). It does not expose the upstream tools directly. Stdout is reserved for MCP; minimal `google_drive_tool` audit events go to stderr. These have the same minimal fields as SharePoint tool events but identify the correct provider. AUDIT_MODE may be all, problems or off. Only an OS-trusted local process should launch this service; do not expose its stdio or credential through an unauthenticated bridge.
 
 ChatGPT and other remote clients require a separate downstream OAuth flow binding each user to their own upstream Google grant. This is not implemented. Do not send a Google access token to a remote AI client as a substitute.
 

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -6,7 +7,7 @@ import {
 } from "node:http";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import type { Audit } from "./audit.js";
+import type { Audit, AuthenticationOutcome, RequestAudit } from "./audit.js";
 import { authority, type AuthenticatedRequest, MCP_SCOPE } from "./auth.js";
 import { GraphReader } from "./graph.js";
 import type { Policy } from "./policy.js";
@@ -23,6 +24,7 @@ interface Dependencies {
   exchange(assertion: string, signal: AbortSignal): Promise<string>;
   readonly fetcher?: typeof fetch;
   readonly audit: Audit;
+  readonly requestAudit?: RequestAudit;
 }
 
 const endpoint = "/mcp";
@@ -37,6 +39,7 @@ function toolsFor(
   dependencies: Dependencies,
   session: AuthenticatedRequest,
   signal: AbortSignal,
+  requestId: string,
 ): McpServer {
   return createDocumentTools(
     settings.policy,
@@ -53,7 +56,7 @@ function toolsFor(
         dependencies.fetcher,
       );
     },
-    dependencies.audit,
+    (tool, outcome) => dependencies.audit(tool, outcome, requestId),
     signal,
   );
 }
@@ -98,8 +101,27 @@ export function createMcpHttpServer(
     request: IncomingMessage,
     response: ServerResponse,
   ): Promise<void> {
+    const requestId = randomUUID();
+    let authentication: AuthenticationOutcome = "not_attempted";
+    response.setHeader("X-Request-ID", requestId);
+    response.once("close", (): void => {
+      try {
+        dependencies.requestAudit?.(
+          requestId,
+          response.writableFinished ? response.statusCode : null,
+          authentication,
+        );
+      } catch {
+        // Logging must not change authorization or crash the listener.
+      }
+    });
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    );
     // Each accepted request is independent. Closing the connection also bounds slow/oversized bodies.
     response.setHeader("Connection", "close");
     if (
@@ -142,6 +164,7 @@ export function createMcpHttpServer(
       const authorization = request.headers.authorization;
       const assertion = /^Bearer ([\w.-]+)$/i.exec(authorization ?? "")?.[1];
       let session: AuthenticatedRequest;
+      authentication = "incomplete";
       try {
         if (
           !assertion ||
@@ -151,7 +174,9 @@ export function createMcpHttpServer(
           throw new Error("Invalid authorization header.");
         }
         session = await dependencies.authenticate(assertion);
+        authentication = "accepted";
       } catch {
+        authentication = "rejected";
         const metadataUrl = new URL(discovery, settings.publicUrl).href;
         response.setHeader(
           "WWW-Authenticate",
@@ -171,6 +196,7 @@ export function createMcpHttpServer(
       activeByUser.set(user, userActive + 1);
       admittedUser = user;
       if (
+        request.headersDistinct["content-type"]?.length !== 1 ||
         request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !==
           "application/json" ||
         request.headers["content-encoding"] !== undefined
@@ -191,7 +217,7 @@ export function createMcpHttpServer(
         });
       }
       signal.throwIfAborted();
-      const mcp = toolsFor(settings, dependencies, session, signal);
+      const mcp = toolsFor(settings, dependencies, session, signal, requestId);
       const transport = new StreamableHTTPServerTransport({
         enableJsonResponse: true,
       });

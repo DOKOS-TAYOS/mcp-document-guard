@@ -20,7 +20,7 @@
     "@biomejs/biome": "2.6.9",
     "@microsoft/microsoft-graph-types": "2.43.1",
     "@types/node": "22.20.7",
-    "typescript": "5.8.3"
+    "typescript": "7.1.2"
   },
   "license": "MIT",
   "repository": {
@@ -28,7 +28,7 @@
     "url": "git+https://github.com/DOKOS-TAYOS/mcp-document-guard.git"
   },
   "dependencies": {
-    "@azure/msal-node": "7.2.3",
+    "@azure/msal-node": "7.2.4",
     "@modelcontextprotocol/sdk": "1.32.2",
     "csv-parse": "7.0.3",
     "jose": "6.2.18",

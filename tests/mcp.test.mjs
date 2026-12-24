@@ -479,6 +479,20 @@ for (const [label, content] of Object.entries({
   });
 }
 
+test("provider failures are audited without exposing upstream details", async (context) => {
+  const { connect, audits } = await fixture(context, {
+    content: () => {
+      throw new TypeError("private upstream failure details");
+    },
+  });
+  const client = await connect();
+  assert.deepEqual(
+    await client.callTool({ name: "read_file", arguments: allowed }),
+    denied,
+  );
+  assert.deepEqual(audits, [{ tool: "read_file", outcome: "error" }]);
+});
+
 for (const next of [
   "https://example.invalid/anything",
   `${graph}/v1.0/drives/${secondDrive}/items/root/children`,
@@ -515,6 +529,12 @@ test("HTTP discovery, bearer challenges, Host/Origin checks and request limits w
   const { base, calls } = await fixture(context);
   const challenge = await fetch(base, { method: "POST" });
   assert.equal(challenge.status, 401);
+  assert.equal(challenge.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(challenge.headers.get("x-content-type-options"), "nosniff");
+  assert.match(
+    challenge.headers.get("content-security-policy"),
+    /frame-ancestors 'none'/,
+  );
   const metadataUrl = new URL(
     "/.well-known/oauth-protected-resource/mcp",
     base,
@@ -534,6 +554,13 @@ test("HTTP discovery, bearer challenges, Host/Origin checks and request limits w
   assert.equal(
     await rawPost(base, { Authorization: ["Bearer first", "Bearer second"] }),
     401,
+  );
+  assert.equal(
+    await rawPost(base, {
+      Authorization: "Bearer first",
+      "Content-Type": ["application/json", "text/plain"],
+    }),
+    415,
   );
   assert.equal((await fetch(base)).status, 405);
   const headers = {

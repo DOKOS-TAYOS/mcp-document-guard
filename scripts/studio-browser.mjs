@@ -25,6 +25,38 @@ async function listen(server, t) {
   return server.address().port;
 }
 
+function dispatchBrowserResponse(pending, data) {
+  let response;
+  try {
+    response = JSON.parse(data);
+  } catch {
+    return;
+  }
+  if (!response || !Number.isSafeInteger(response.id)) return;
+  const callback = pending.get(response.id);
+  if (typeof callback !== "function") return;
+  pending.delete(response.id);
+  callback(response);
+}
+
+test("browser responses resolve only matching pending callbacks once", () => {
+  const received = [];
+  const pending = new Map([
+    [1, (response) => received.push(response)],
+    [2, "not a callback"],
+  ]);
+  const invalid = ["{", "null", "{}", '{"id":"1"}', '{"id":2}', '{"id":99}'];
+  for (const data of invalid) {
+    dispatchBrowserResponse(pending, data);
+  }
+  assert.deepEqual(received, []);
+  const response = { id: 1, result: {} };
+  dispatchBrowserResponse(pending, JSON.stringify(response));
+  dispatchBrowserResponse(pending, JSON.stringify(response));
+  assert.deepEqual(received, [response]);
+  assert.equal(pending.has(1), false);
+});
+
 async function browserSession(directory, t) {
   const profile = join(directory, "profile");
   const browser = spawn(
@@ -98,12 +130,7 @@ async function browserSession(directory, t) {
   let sequence = 0;
   const pending = new Map();
   socket.addEventListener("message", ({ data }) => {
-    const response = JSON.parse(data);
-    const callback = pending.get(response.id);
-    if (callback) {
-      pending.delete(response.id);
-      callback(response);
-    }
+    dispatchBrowserResponse(pending, data);
   });
   function command(method, params = {}) {
     return new Promise((resolve, reject) => {

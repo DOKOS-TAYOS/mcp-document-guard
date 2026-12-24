@@ -70,6 +70,36 @@ test("Studio validates and exports policies without native access", async (t) =>
     (await send("{}", { "Content-Type": "application/json" })).status,
     403,
   );
+  assert.equal((await send("{}", { "Content-Encoding": "gzip" })).status, 403);
+  for (const headers of [
+    { Host: [new URL(origin).host, "example.test"] },
+    { Origin: [origin, "https://example.test"] },
+    { "Content-Type": ["text/plain;charset=UTF-8", "application/json"] },
+  ]) {
+    const status = await new Promise((resolve, reject) => {
+      const req = request(
+        `${origin}/api/validate`,
+        {
+          method: "POST",
+          headers: Object.entries({
+            Host: new URL(origin).host,
+            Origin: origin,
+            "Content-Type": "text/plain;charset=UTF-8",
+            ...headers,
+          }).flatMap(([name, values]) =>
+            [values].flat().flatMap((value) => [name, value]),
+          ),
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode);
+        },
+      );
+      req.on("error", reject);
+      req.end("{}");
+    });
+    assert.equal(status, 403);
+  }
   assert.equal((await fetch(`${origin}/src/config.ts`)).status, 404);
 });
 
