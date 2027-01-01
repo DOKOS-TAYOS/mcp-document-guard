@@ -17,7 +17,7 @@
     "format:check": "biome format ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.12",
     "@microsoft/microsoft-graph-types": "2.43.1",
     "@types/node": "22.20.7",
     "typescript": "7.1.2"
