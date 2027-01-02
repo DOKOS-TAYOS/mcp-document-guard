@@ -1,0 +1,129 @@
+name: Review runtime evidence and MCP SDK candidate
+on:
+  push:
+    branches: [maintenance/sdk-v2-preflight-20270102]
+permissions:
+  contents: read
+jobs:
+  review-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 66c9dd1a994364579365434008a4b8112a9514ae
+          persist-credentials: false
+      - name: Review immutable base and architecture-specific root filesystems
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path, PurePosixPath
+          import re
+          import subprocess
+          import tarfile
+          import tempfile
+
+          base = "gcr.io/distroless/nodejs26-debian13:nonroot"
+          digest = "sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661"
+          def run(*args):
+              return subprocess.check_output(args, text=True).strip()
+
+          index = json.loads(run("docker", "buildx", "imagetools", "inspect", "--raw", f"{base}@{digest}"))
+          expected = {"amd64": "amd64", "arm64": "arm64", "s390x": "s390x", "ppc64le": "ppc64el"}
+          reviewed = set()
+          for entry in index["manifests"]:
+              arch = entry["platform"]["architecture"]
+              assert entry["platform"]["os"] == "linux" and arch in expected and arch not in reviewed
+              child_digest = entry["digest"]
+              assert re.fullmatch(r"sha256:[0-9a-f]{64}", child_digest)
+              child = f"{base}@{child_digest}"
+              platform = f"linux/{arch}"
+              run("docker", "pull", "--platform", platform, child)
+              image = json.loads(run("docker", "image", "inspect", child))[0]
+              assert image["Architecture"] == arch
+              layers = image["RootFS"]["Layers"]
+              fingerprint = hashlib.sha256("\n".join(layers).encode()).hexdigest()
+              if arch == "amd64":
+                  assert len(layers) == 23 and fingerprint == "8d26a969c994df70a485583a4f1a3d501fcbd25a34728ba135fe4e72f686d443"
+              cid = run("docker", "create", "--platform", platform, child, "--version")
+              try:
+                  with tempfile.TemporaryDirectory() as tmp:
+                      archive = Path(tmp) / "rootfs.tar"
+                      run("docker", "export", "--output", str(archive), cid)
+                      libc = None
+                      converters = set()
+                      with tarfile.open(archive) as tf:
+                          for m in tf:
+                              path = PurePosixPath(m.name.lstrip("/"))
+                              parts = tuple(part.lower() for part in path.parts)
+                              assert not any(re.match(r"^yi_us(?:[.@_-]|$)", part) for part in parts), str(path)
+                              assert not any(part.startswith("locale-archive") or part in {"locale.alias", "localedef"} for part in parts), str(path)
+                              assert parts[:3] not in {("usr", "lib", "locale"), ("usr", "share", "i18n")}, str(path)
+                              if parts[:4] == ("var", "lib", "dpkg", "status.d"):
+                                  assert len(parts) != 5 or parts[4] not in {"locales", "locales-all", "libc-l10n"}
+                              if path.name in {"CP1255.so", "CP1258.so"}:
+                                  converters.add(path.name)
+                              if path == PurePosixPath("var/lib/dpkg/status.d/libc6"):
+                                  assert m.isfile() and libc is None
+                                  libc = tf.extractfile(m).read().decode().splitlines()
+                      assert libc is not None
+                      assert {"Package: libc6", "Version: 2.41-12+deb13u6", f"Architecture: {expected[arch]}"}.issubset(libc)
+                      print(f"REVIEWED {platform} {child_digest}: layers={len(layers)} fingerprint={fingerprint}; locale data and tooling absent; libc6=2.41-12+deb13u6; converters={sorted(converters)}", flush=True)
+              finally:
+                  run("docker", "rm", cid)
+              reviewed.add(arch)
+          assert reviewed == set(expected)
+          PY
+      - name: Reproduce the final-image evidence without suppressing a finding
+        shell: bash
+        run: |
+          docker build --platform linux/amd64 --tag mcp-document-guard:review .
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import subprocess
+          import sys
+          sys.path.insert(0, "scripts")
+          import runtime_vex as vex
+          image = json.loads(subprocess.check_output(["docker", "image", "inspect", "mcp-document-guard:review"], text=True))[0]
+          image_id = image["Id"]
+          # Independently measured candidate fingerprint, used only for the evidence run.
+          # The repository guard and production CI remain unchanged by this workflow.
+          vex.BASE_LAYER_COUNT = 23
+          vex.BASE_LAYERS_HASH = "8d26a969c994df70a485583a4f1a3d501fcbd25a34728ba135fe4e72f686d443"
+          vex.validate_image(image, image_id, dt.datetime.now(dt.timezone.utc).date())
+          vex.verify_runtime(image_id)
+          print(f"VERIFIED_FINAL_IMAGE={image_id}; exact base, libc version, configuration, final rootfs and isolated native setlocale probe verified; no VEX emitted")
+          PY
+  prepare-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+      - name: Resolve lockfile
+        shell: bash
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          sha256sum package-lock.json
+          base64 -w 1200 package-lock.json | sed 's/^/MCP_SDK_LOCK:/'
+          npm ci
+      - name: Format and check the migration candidate
+        shell: bash
+        run: |
+          npm exec -- biome format --write src/server.ts src/tools.ts src/google-local.ts tests/mcp.test.mjs tests/google.test.mjs package.json
+          git diff -- src/server.ts src/tools.ts src/google-local.ts tests/mcp.test.mjs tests/google.test.mjs package.json
+          result=0
+          npm run typecheck || result=1
+          npm run lint || result=1
+          npm run format:check || result=1
+          npm test || result=1
+          npm audit --audit-level=moderate || result=1
+          npm audit --omit=dev --audit-level=moderate || result=1
+          exit "$result"

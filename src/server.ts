@@ -5,8 +5,8 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import type { Audit, AuthenticationOutcome, RequestAudit } from "./audit.js";
 import { authority, type AuthenticatedRequest, MCP_SCOPE } from "./auth.js";
 import { GraphReader } from "./graph.js";
@@ -218,7 +218,7 @@ export function createMcpHttpServer(
       }
       signal.throwIfAborted();
       const mcp = toolsFor(settings, dependencies, session, signal, requestId);
-      const transport = new StreamableHTTPServerTransport({
+      const transport = new NodeStreamableHTTPServerTransport({
         enableJsonResponse: true,
       });
       try {

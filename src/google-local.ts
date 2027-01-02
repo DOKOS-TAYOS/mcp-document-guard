@@ -1,4 +1,4 @@
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { createAudit } from "./audit.js";
 import { bindGoogleIdentity, parseGoogleCredential } from "./google-auth.js";
 import { GoogleDriveReader } from "./google-drive.js";
