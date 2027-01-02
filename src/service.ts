@@ -5,7 +5,7 @@ import {
   ProviderLimitError as GraphLimitError,
   type Snapshot,
 } from "./provider.js";
-import { type PluginName } from "./plugin-catalog.js";
+import type { PluginName } from "./plugin-catalog.js";
 import { pluginDescriptor } from "./plugins.js";
 import {
   assignedRoles,

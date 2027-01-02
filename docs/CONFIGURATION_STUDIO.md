@@ -1,7 +1,7 @@
 # Configuration Studio
 
 The Studio is an optional local policy editor, separate from the MCP runtime.
-Install Node.js 22.16+ and locked dependencies, then run:
+Install Node.js 26.15.1 or a later 26.x release and locked dependencies, then run:
 
 ```sh
 npm ci
