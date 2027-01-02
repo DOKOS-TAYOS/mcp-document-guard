@@ -12,12 +12,12 @@ import tempfile
 from typing import Any
 
 
-# The 22 rootfs diff IDs of the linux/amd64 child of the reviewed OCI index:
-# sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe.
+# The 23 rootfs diff IDs of the linux/amd64 child of the reviewed OCI index:
+# sha256:1999add58ac3e8267655ac284abb7a518edd4bc39c2d41fa77beb50844421661.
 # Hash the newline-joined IDs (without a trailing newline). A base change
 # invalidates this evidence, even if the package version remains unchanged.
-BASE_LAYER_COUNT = 22
-BASE_LAYERS_HASH = "104672894eff9cc8ce4aa903a3f7c4e5479ef1d8d624465c5b54b1c05e4cd6af"
+BASE_LAYER_COUNT = 23
+BASE_LAYERS_HASH = "8d26a969c994df70a485583a4f1a3d501fcbd25a34728ba135fe4e72f686d443"
 LIBC_VERSION = "2.41-12+deb13u6"
 REVIEW_UNTIL = dt.date(2027, 1, 23)
 LOCALE_PROBE = r"""
