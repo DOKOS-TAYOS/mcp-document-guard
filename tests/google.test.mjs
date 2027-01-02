@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { parsePolicy } from "../dist/config.js";
 import {
   bindGoogleIdentity,
@@ -9,6 +13,7 @@ import { GoogleDriveReader } from "../dist/google-drive.js";
 import { GoogleMcpClient } from "../dist/google-mcp.js";
 import { authorize } from "../dist/policy.js";
 import { DocumentService } from "../dist/service.js";
+import { createDocumentTools } from "../dist/tools.js";
 
 const account = "123456789012345678901";
 const email = "owner@example.test";
@@ -514,4 +519,70 @@ test("Google sharing exception cannot bypass an unknown ancestor", async () => {
   });
   await assert.rejects(() => service.fetch(ref));
   assert.ok(!calls.some(({ name }) => name === "download_file_content"));
+});
+
+test("Google stdio serves legacy MCP and preserves read-only authorization", {
+  timeout: 5000,
+}, async (context) => {
+  const { reader, calls } = fixture();
+  const server = createDocumentTools(
+    parsePolicy(config),
+    identity,
+    async () => reader,
+    () => {},
+  );
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const lines = createInterface({ input: output });
+  context.after(async () => {
+    lines.close();
+    await server.close();
+    input.destroy();
+    output.destroy();
+  });
+  await server.connect(new StdioServerTransport(input, output));
+
+  /** @param {number} id @param {string} method @param {object} params */
+  async function request(id, method, params) {
+    const response = once(lines, "line");
+    input.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+    const [line] = await response;
+    const message = JSON.parse(line);
+    assert.equal(message.id, id);
+    assert.equal(message.jsonrpc, "2.0");
+    assert.ok(message.result);
+    return message.result;
+  }
+
+  const initialized = await request(1, "initialize", {
+    protocolVersion: "2025-11-25",
+    capabilities: {},
+    clientInfo: { name: "stdio-integration", version: "1.0.0" },
+  });
+  assert.equal(initialized.protocolVersion, "2025-11-25");
+  input.write(
+    JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) +
+      "\n",
+  );
+
+  const listing = await request(2, "tools/list", {});
+  assert.ok(listing.tools.some((tool) => tool.name === "read_file"));
+  assert.ok(listing.tools.every((tool) => tool.annotations.readOnlyHint));
+
+  const allowed = await request(3, "tools/call", {
+    name: "read_file",
+    arguments: ref,
+  });
+  assert.deepEqual(allowed.structuredContent, { text });
+  const denied = await request(4, "tools/call", {
+    name: "read_file",
+    arguments: { drive_id: personal, item_id: "secret" },
+  });
+  assert.equal(denied.isError, true);
+  assert.ok(
+    !calls.some(
+      ({ name, args }) =>
+        name === "download_file_content" && args.fileId === "secret",
+    ),
+  );
 });

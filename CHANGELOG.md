@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Migrate to the modular MCP SDK v2 server and Node transport, with the MCP client confined to development tests. Retain the legacy MCP wire protocol and existing tool contracts; extend HTTP and local stdio regression coverage. Refresh the lockfile without upgrading unrelated packages.
+
 - Standardize local development, Linux and Windows CI, and the digest-pinned non-root runtime on Node.js 26 LTS, with an explicit CI version pin and runtime-version check. Update MSAL, Node typings and Biome; refresh the npm lockfile, and align both CodeQL actions on the security-fixed 4.39.7 release. Keep all required security checks and legacy required-check identifiers intact.
 
 - Rename the project and npm package to MCP Document Guard to reflect its provider-neutral document-access scope. Existing provider-specific configuration and MCP tool contracts remain unchanged.

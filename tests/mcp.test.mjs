@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { request as httpRequest } from "node:http";
 import { test } from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { parsePolicy } from "../dist/config.js";
 import { createMcpHttpServer } from "../dist/server.js";
 
@@ -243,6 +245,7 @@ async function fixture(context, options = {}) {
     });
     context.after(() => client.close());
     await client.connect(transport);
+    assert.equal(client.getProtocolEra(), "legacy");
     return client;
   }
   return { base, calls, audits, connect };
