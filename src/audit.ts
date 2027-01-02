@@ -13,10 +13,7 @@ export type Tool =
 export type Outcome = "success" | "partial" | "rejected" | "limited" | "error";
 export type Audit = (tool: Tool, outcome: Outcome, requestId?: string) => void;
 export type AuthenticationOutcome =
-  | "not_attempted"
-  | "incomplete"
-  | "accepted"
-  | "rejected";
+  "not_attempted" | "incomplete" | "accepted" | "rejected";
 export type RequestAudit = (
   requestId: string,
   status: number | null,

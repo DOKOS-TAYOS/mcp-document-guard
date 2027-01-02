@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Standardize local development, Linux and Windows CI, and the digest-pinned non-root runtime on Node.js 26 LTS, with an explicit CI version pin and runtime-version check. Update MSAL, Node typings and Biome; refresh the npm lockfile, and align both CodeQL actions on the security-fixed 4.39.7 release. Keep all required security checks and legacy required-check identifiers intact.
+
 - Rename the project and npm package to MCP Document Guard to reflect its provider-neutral document-access scope. Existing provider-specific configuration and MCP tool contracts remain unchanged.
 
 - Refresh affected Debian runtime packages in the pinned container base and remove the unused bundled npm CLI from the final runtime filesystem after locked production dependencies are installed. Application dependency pins and Node.js version are unchanged.

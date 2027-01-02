@@ -5,7 +5,7 @@
   "description": "Policy-driven read-only MCP server for document stores",
   "type": "module",
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=26.15.1 <27"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -17,9 +17,9 @@
     "format:check": "biome format ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.12",
     "@microsoft/microsoft-graph-types": "2.43.1",
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.12",
     "typescript": "7.1.2"
   },
   "license": "MIT",
@@ -28,7 +28,7 @@
     "url": "git+https://github.com/DOKOS-TAYOS/mcp-document-guard.git"
   },
   "dependencies": {
-    "@azure/msal-node": "7.2.4",
+    "@azure/msal-node": "7.2.6",
     "@modelcontextprotocol/sdk": "1.32.3",
     "csv-parse": "7.0.3",
     "jose": "6.3.1",

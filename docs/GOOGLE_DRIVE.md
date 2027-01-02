@@ -4,7 +4,7 @@ This is an experimental, single-account **stdio** MCP service. It uses Google's 
 
 ## Requirements
 
-- Node.js 22.16+ and the repository's locked dependencies.
+- Node.js 26.15.1 or a later 26.x release and the repository's locked dependencies.
 - A Google Cloud project with Google Drive MCP enabled and a Desktop app OAuth client marked **Use this client for an AI-powered agent**. Personal mode is an option for a single Google account. See [Google Drive MCP setup](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server) and [Workspace MCP personal setup](https://developers.google.com/workspace/guides/configure-mcp-servers).
 - A local account that can access the synthetic files. An administrator must approve any organizational OAuth restrictions. Keep the Desktop client JSON and generated credential outside the repository, with restricted filesystem permissions (including Windows ACLs).
 

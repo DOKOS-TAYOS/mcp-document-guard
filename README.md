@@ -16,8 +16,9 @@ Choose the workflow you need:
 
 ## Install and run offline checks
 
-Install Git, Node.js 22.16 or later and npm first. Run the following in PowerShell
-or a POSIX shell from a directory where you want a new checkout:
+Install Git, Node.js 26.15.1 or a later 26.x release (LTS), and npm first. The exact
+version verified in CI is recorded in `.node-version`. Run the following in
+PowerShell or a POSIX shell from a directory where you want a new checkout:
 
 ```sh
 git clone https://github.com/DOKOS-TAYOS/mcp-document-guard.git
