@@ -2,15 +2,16 @@
 
 Third-party packages are installed from npm with exact direct versions and a checked-in dependency lockfile. No upstream source files are copied into the repository.
 
-| Runtime package             | License | Purpose                                                            |
-| --------------------------- | ------- | ------------------------------------------------------------------ |
-| `@modelcontextprotocol/sdk` | MIT     | MCP tool registration and Streamable HTTP.                         |
-| `@azure/msal-node`          | MIT     | Microsoft Entra delegated On-Behalf-Of exchange.                   |
-| `jose`                      | MIT     | JWT signature and claims validation.                               |
-| `yaml`                      | ISC     | YAML 1.2 and JSON parsing with syntax tree checks.                 |
-| `zod`                       | MIT     | MCP input and Graph response validation.                           |
-| `csv-parse`                 | MIT     | Strict comma-separated records, including quoted multiline fields. |
+| Runtime package                | License    | Purpose                                                            |
+| ------------------------------ | ---------- | ------------------------------------------------------------------ |
+| `@modelcontextprotocol/server` | Apache-2.0 | MCP tool registration and stdio transport.                         |
+| `@modelcontextprotocol/node`   | Apache-2.0 | Node.js Streamable HTTP transport.                                 |
+| `@azure/msal-node`             | MIT        | Microsoft Entra delegated On-Behalf-Of exchange.                   |
+| `jose`                         | MIT        | JWT signature and claims validation.                               |
+| `yaml`                         | ISC        | YAML 1.2 and JSON parsing with syntax tree checks.                 |
+| `zod`                          | MIT        | MCP input and Graph response validation.                           |
+| `csv-parse`                    | MIT        | Strict comma-separated records, including quoted multiline fields. |
 
 The CSV parser is part of the maintained [Node.js CSV project](https://csv.js.org/). Its synchronous API is used by the bounded CSV modules. The direct version is locked and tested on the repository's Node.js versions. New validated rows are serialized using native string operations.
 
-Development packages include the Microsoft Graph types and Node types (MIT), TypeScript (Apache-2.0) and Biome (MIT OR Apache-2.0). Refer to `package-lock.json` for the package inventory and resolved versions. The installed packages retain their upstream license and notice files. The container also contains the Node.js and Debian base packages from the pinned official Node image.
+Development packages include the MCP client test package (Apache-2.0), the Microsoft Graph types and Node types (MIT), TypeScript (Apache-2.0) and Biome (MIT OR Apache-2.0). Refer to `package-lock.json` for the package inventory and resolved versions. The installed packages retain their upstream license and notice files. The container also contains the Node.js and Debian base packages from the pinned official Node build and Distroless runtime images.
